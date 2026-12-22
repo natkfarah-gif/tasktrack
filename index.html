@@ -1,0 +1,2732 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>TaskTrack — Academic Workspace</title>
+  <style>
+    /* ==================== 1. DESIGN TOKENS & RESET ==================== */
+    :root {
+      --obsidian: #111116;
+      --obsidian-card: #181820;
+      --obsidian-border: #262632;
+      --obsidian-active: #2B2742;
+      --obsidian-accent: #A59DFF;
+      --primary: #6D5CE7;
+      --primary-hover: #5B4BD6;
+      --milky: #FAF9F6;
+      --milky-white: #FFFFFF;
+      --milky-tile: #F2F1EC;
+      --milky-border: #E6E4DF;
+      --ink: #14141A;
+      --muted: #6E6D7A;
+      --danger: #DC2626;
+      --success: #059669;
+      --radius-card: 16px;
+      --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Tahoma, Arial, sans-serif;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body {
+      margin: 0; padding: 0;
+      font-family: var(--font-sans);
+      background-color: var(--obsidian);
+      color: var(--ink);
+      -webkit-font-smoothing: antialiased;
+      overflow-x: hidden;
+      height: 100%;
+    }
+    button, input, textarea { font-family: inherit; }
+    button { cursor: pointer; border: none; background: transparent; color: inherit; }
+    .tabular { font-variant-numeric: tabular-nums; }
+    .hidden { display: none !important; }
+
+    /* Scrollbars */
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: #D4D2C9; border-radius: 99px; }
+    .dark-scroll::-webkit-scrollbar-thumb { background: #2D2D3B; }
+
+    /* ==================== 2. APP SHELL LAYOUT ==================== */
+    .app-shell {
+      display: flex;
+      min-height: 100vh;
+      width: 100%;
+      background: var(--obsidian);
+    }
+
+    /* Desktop Sidebar */
+    .sidebar {
+      display: none;
+      width: 274px;
+      flex-shrink: 0;
+      background: var(--obsidian);
+      color: #FFFFFF;
+      height: 100vh;
+      position: sticky;
+      top: 0;
+      padding: 16px;
+      flex-direction: column;
+      gap: 14px;
+      overflow-y: auto;
+      user-select: none;
+    }
+    @media (min-width: 1024px) {
+      .sidebar { display: flex; }
+    }
+
+    .brand-row {
+      display: flex; align-items: center; justify-content: space-between; padding: 2px 4px;
+    }
+    .brand-left { display: flex; align-items: center; gap: 10px; }
+    .brand-icon {
+      width: 32px; height: 32px; border-radius: 9px;
+      background: var(--obsidian-active); border: 1px solid #3C365E;
+      display: flex; align-items: center; justify-content: center; color: var(--obsidian-accent);
+    }
+    .brand-title { font-weight: 700; font-size: 15px; letter-spacing: -0.01em; }
+    .lang-btn {
+      padding: 4px 10px; border-radius: 8px; font-size: 11px; font-weight: 600;
+      background: var(--obsidian-card); border: 1px solid var(--obsidian-border); color: #D4D4E0;
+    }
+    .lang-btn:hover { background: #242430; }
+
+    .side-card {
+      background: var(--obsidian-card);
+      border: 1px solid var(--obsidian-border);
+      border-radius: 16px;
+      padding: 12px;
+    }
+    .side-label {
+      font-size: 11px; font-weight: 600; color: #828192;
+      padding: 2px 8px 8px; letter-spacing: 0.02em;
+    }
+    .nav-btn {
+      width: 100%; display: flex; align-items: center; justify-content: space-between;
+      padding: 9px 10px; border-radius: 11px; font-size: 13px; font-weight: 500;
+      color: #A09FB0; transition: background 0.15s, color 0.15s; margin-bottom: 2px;
+    }
+    .nav-btn:hover { background: #22222E; color: #FFFFFF; }
+    .nav-btn.active { background: var(--obsidian-active); color: #FFFFFF; }
+    .nav-btn.active svg { color: var(--obsidian-accent); }
+    .nav-left { display: flex; align-items: center; gap: 10px; }
+    .nav-badge {
+      font-size: 11px; font-weight: 600; padding: 1px 7px; border-radius: 99px;
+      background: rgba(16, 185, 129, 0.16); color: #34D399;
+    }
+    .nav-badge.amber { background: rgba(245, 158, 11, 0.18); color: #FBBF24; }
+    .nav-badge.muted { background: transparent; color: #7C7B8A; padding: 0; }
+    .live-dot { width: 8px; height: 8px; border-radius: 50%; background: #34D399; display: inline-block; }
+
+    /* Progress Box */
+    .prog-head { display: flex; justify-content: space-between; font-size: 12px; color: #9A99A8; margin-bottom: 4px; }
+    .prog-main { display: flex; align-items: baseline; justify-content: space-between; margin-bottom: 10px; }
+    .prog-pct { font-size: 28px; font-weight: 300; color: #FFFFFF; line-height: 1; }
+    .prog-ratio { font-size: 11px; color: #7C7B8A; }
+    .prog-track { width: 100%; height: 5px; border-radius: 99px; background: #262632; overflow: hidden; }
+    .prog-fill { height: 100%; border-radius: 99px; background: linear-gradient(90deg, #2DD4BF, #7C6FF6); transition: width 0.35s ease; }
+
+    /* Mini Calendar */
+    .mini-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
+    .mini-title { font-size: 12px; font-weight: 600; color: #E2E2EC; }
+    .mini-arrows { display: flex; gap: 4px; }
+    .mini-arrow {
+      width: 24px; height: 24px; border-radius: 6px; color: #9A99A8;
+      display: flex; align-items: center; justify-content: center;
+    }
+    .mini-arrow:hover { background: #262632; color: #FFF; }
+    .mini-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 2px; text-align: center; }
+    .mini-wd { font-size: 10px; color: #6E6D7A; padding-bottom: 4px; font-weight: 600; }
+    .mini-day {
+      width: 28px; height: 28px; margin: 0 auto; border-radius: 50%;
+      font-size: 11px; color: #D4D4E0; position: relative;
+      display: flex; align-items: center; justify-content: center;
+    }
+    .mini-day:hover { background: #252533; }
+    .mini-day.past { color: #5A596B; }
+    .mini-day.today { background: var(--obsidian-active); color: var(--obsidian-accent); font-weight: 700; }
+    .mini-day.selected { background: var(--primary); color: #FFF; font-weight: 700; }
+    .mini-day .has-dot {
+      position: absolute; bottom: 2px; width: 4px; height: 4px; border-radius: 50%; background: var(--obsidian-accent);
+    }
+
+    /* Sidebar Footer */
+    .side-footer {
+      margin-top: auto; padding-top: 8px;
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    }
+    .profile-btn { display: flex; align-items: center; gap: 10px; text-align: start; min-width: 0; }
+    .avatar-circle {
+      width: 34px; height: 34px; border-radius: 50%; flex-shrink: 0;
+      background: var(--obsidian-active); border: 1px solid #403A63; color: var(--obsidian-accent);
+      display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 700;
+    }
+    .profile-name { font-size: 12.5px; font-weight: 600; color: #F1F1F7; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 140px; }
+    .sync-pill { display: flex; align-items: center; gap: 5px; font-size: 10.5px; color: #8A899B; }
+    .sync-dot { width: 6px; height: 6px; border-radius: 50%; background: #34D399; }
+    .sync-dot.local { background: #FBBF24; }
+
+    /* Mobile Header */
+    .mobile-header {
+      background: var(--obsidian); color: #FFF; padding: 14px 16px 18px;
+    }
+    @media (min-width: 1024px) { .mobile-header { display: none; } }
+    .m-top-row { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; }
+    .m-greet-row { display: flex; align-items: flex-end; justify-content: space-between; margin-bottom: 10px; }
+    .m-greet-title { font-size: 19px; font-weight: 700; margin: 0; color: #FFF; }
+    .m-greet-sub { font-size: 12px; color: #8E8D9E; margin: 2px 0 0; }
+
+    /* Main Workspace Container */
+    .workspace-wrap {
+      flex: 1; min-width: 0; display: flex; flex-direction: column;
+      background: var(--obsidian);
+    }
+    @media (min-width: 1024px) {
+      .workspace-wrap { padding: 12px; height: 100vh; }
+    }
+    .workspace {
+      flex: 1; background: var(--milky); overflow-y: auto;
+      padding: 18px 16px 96px; display: flex; flex-direction: column;
+    }
+    @media (min-width: 1024px) {
+      .workspace { border-radius: 24px; padding: 24px 30px 30px; }
+    }
+
+    /* Top Bar inside Workspace */
+    .top-bar {
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+      gap: 12px; padding-bottom: 16px; border-bottom: 1px solid var(--milky-border);
+    }
+    .desktop-greet { display: none; align-items: baseline; gap: 12px; }
+    @media (min-width: 1024px) { .desktop-greet { display: flex; } }
+    .desktop-greet h1 { font-size: 25px; font-weight: 700; margin: 0; letter-spacing: -0.02em; }
+    .desktop-greet h1:hover { color: var(--primary); }
+    .desktop-greet span { font-size: 13px; color: var(--muted); }
+
+    .top-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; width: 100%; justify-content: space-between; }
+    @media (min-width: 1024px) { .top-controls { width: auto; justify-content: flex-end; } }
+
+    .search-box { position: relative; flex: 1; min-width: 140px; max-width: 210px; }
+    .search-box svg { position: absolute; top: 50%; transform: translateY(-50%); inset-inline-start: 10px; color: var(--muted); pointer-events: none; }
+    .search-input {
+      width: 100%; padding: 7px 10px; padding-inline-start: 30px;
+      border-radius: 11px; background: #FFF; border: 1px solid var(--milky-border);
+      font-size: 12.5px; color: var(--ink); outline: none;
+    }
+    .search-input:focus { border-color: var(--primary); }
+
+    .seg-group {
+      display: inline-flex; align-items: center; background: #FFF;
+      border: 1px solid var(--milky-border); border-radius: 11px; padding: 3px; gap: 2px;
+    }
+    .seg-btn {
+      padding: 5px 10px; border-radius: 8px; font-size: 12px; font-weight: 500; color: var(--muted);
+      transition: background 0.15s, color 0.15s;
+    }
+    .seg-btn:hover { background: var(--milky-tile); color: var(--ink); }
+    .seg-btn.active { background: var(--milky-tile); color: var(--ink); font-weight: 700; }
+
+    .btn-primary {
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 8px 14px; border-radius: 11px; background: var(--primary); color: #FFF;
+      font-size: 12.5px; font-weight: 600; transition: background 0.15s;
+    }
+    .btn-primary:hover { background: var(--primary-hover); }
+    .btn-dark {
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 8px 14px; border-radius: 11px; background: var(--ink); color: #FFF;
+      font-size: 12.5px; font-weight: 600;
+    }
+    .btn-dark:hover { background: #2A2A36; }
+    .btn-ghost {
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 8px 14px; border-radius: 11px; background: var(--milky-tile); color: var(--ink);
+      border: 1px solid var(--milky-border); font-size: 12.5px; font-weight: 600;
+    }
+    .btn-ghost:hover { background: #E7E6E0; }
+    .btn-danger {
+      padding: 8px 12px; border-radius: 11px; background: #FEE2E2; color: #B91C1C;
+      font-size: 12px; font-weight: 600;
+    }
+
+    /* Filter Bar */
+    .filter-bar {
+      display: flex; align-items: center; gap: 6px; overflow-x: auto;
+      padding: 12px 0; border-bottom: 1px solid var(--milky-border);
+    }
+    .pill-chip {
+      flex-shrink: 0; display: inline-flex; align-items: center; gap: 6px;
+      padding: 5px 12px; border-radius: 99px; font-size: 12px; font-weight: 500;
+      background: #FFF; border: 1px solid var(--milky-border); color: var(--muted);
+      transition: all 0.15s;
+    }
+    .pill-chip:hover { color: var(--ink); border-color: #C8C6BE; }
+    .pill-chip.active { background: var(--ink); color: #FFF; border-color: var(--ink); font-weight: 600; }
+    .dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; display: inline-block; }
+
+    /* Past Locked Banner */
+    .past-banner {
+      margin-top: 14px; padding: 10px 14px; border-radius: 12px;
+      background: #F1F0EA; border: 1px solid #DFDDD4; color: #545360;
+      display: flex; align-items: center; justify-content: space-between; gap: 10px; font-size: 12px; font-weight: 500;
+    }
+
+    /* ==================== 3. VIVID ACADEMIC PASTEL PALETTES (11 BUILT-IN) ==================== */
+    .p-mint     { background: #C8F5E5; color: #093D2D; border: 1px solid #8CE2C4; --accent: #059669; }
+    .p-lavender { background: #E1D7FF; color: #261657; border: 1px solid #BEA9FC; --accent: #6D5CE7; }
+    .p-sky      { background: #C7E6FF; color: #0B3559; border: 1px solid #8CC9FC; --accent: #0284C7; }
+    .p-amber    { background: #FEEAB2; color: #523404; border: 1px solid #F5CB67; --accent: #D97706; }
+    .p-rose     { background: #FDD3E4; color: #611233; border: 1px solid #F69EC2; --accent: #DB2777; }
+    .p-coral    { background: #FFD4CE; color: #611711; border: 1px solid #F8A196; --accent: #E11D48; }
+    .p-teal     { background: #C2F2F4; color: #0A3E43; border: 1px solid #7FD9DE; --accent: #0D9488; }
+    .p-indigo   { background: #D4DCFF; color: #162361; border: 1px solid #9EB2FC; --accent: #4F46E5; }
+    .p-olive    { background: #DFECC5; color: #253A0E; border: 1px solid #B7D483; --accent: #65A30D; }
+    .p-peach    { background: #FDDDD0; color: #5A280A; border: 1px solid #F6B492; --accent: #EA580C; }
+    .p-slate    { background: #DBE3EE; color: #1A273B; border: 1px solid #B1C1D8; --accent: #475569; }
+
+    .dot-mint     { background: #059669; }
+    .dot-lavender { background: #6D5CE7; }
+    .dot-sky      { background: #0284C7; }
+    .dot-amber    { background: #D97706; }
+    .dot-rose     { background: #DB2777; }
+    .dot-coral    { background: #E11D48; }
+    .dot-teal     { background: #0D9488; }
+    .dot-indigo   { background: #4F46E5; }
+    .dot-olive    { background: #65A30D; }
+    .dot-peach    { background: #EA580C; }
+    .dot-slate    { background: #475569; }
+
+    /* Card Style Customizer Modes */
+    body[data-card-style="stripe"] .task-card {
+      background: #FFFFFF !important; color: var(--ink) !important;
+      border: 1px solid #E4E2DC !important;
+      border-inline-start: 4px solid var(--accent, #6D5CE7) !important;
+    }
+    body[data-card-style="white"] .task-card {
+      background: #FFFFFF !important; color: var(--ink) !important;
+      border: 1px solid #E2E0D9 !important;
+      box-shadow: 0 2px 6px rgba(17,17,22,0.04);
+    }
+    body[data-card-shape="soft"] .task-card,
+    body[data-card-shape="soft"] .note-card,
+    body[data-card-shape="soft"] .goal-card { border-radius: 12px !important; }
+    body[data-card-shape="pill"] .task-card,
+    body[data-card-shape="pill"] .note-card,
+    body[data-card-shape="pill"] .goal-card { border-radius: 22px !important; }
+
+    /* ==================== 4. GRIDS & CARDS ==================== */
+    .panel {
+      background: #FFF; border: 1px solid var(--milky-border);
+      border-radius: 18px; padding: 18px;
+    }
+    .view-section { padding-top: 16px; flex: 1; }
+    .grid-2 { display: grid; grid-template-columns: 1fr; gap: 16px; }
+    .grid-3 { display: grid; grid-template-columns: 1fr; gap: 14px; }
+    .grid-4 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; }
+    @media (min-width: 640px) {
+      .grid-3 { grid-template-columns: repeat(2, 1fr); }
+    }
+    @media (min-width: 900px) {
+      .grid-2 { grid-template-columns: repeat(2, 1fr); }
+      .grid-3 { grid-template-columns: repeat(3, 1fr); }
+      .grid-4 { grid-template-columns: repeat(4, 1fr); }
+    }
+
+    /* Task Card */
+    .task-card {
+      border-radius: var(--radius-card); padding: 12px; position: relative;
+      transition: transform 0.14s ease, box-shadow 0.14s ease;
+    }
+    .task-card:hover { box-shadow: 0 4px 12px rgba(17,17,22,0.07); }
+    .task-card.done { opacity: 0.62; }
+    .task-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
+    .task-left { display: flex; align-items: flex-start; gap: 8px; min-width: 0; flex: 1; }
+    .check-btn {
+      width: 18px; height: 18px; border-radius: 5px; margin-top: 2px; flex-shrink: 0;
+      border: 1.5px solid rgba(20,20,26,0.35); background: rgba(255,255,255,0.75);
+      display: flex; align-items: center; justify-content: center;
+    }
+    .check-btn.checked { background: var(--ink); border-color: var(--ink); color: #FFF; }
+    .check-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+    .task-cat-row { display: flex; align-items: center; gap: 5px; font-size: 10.5px; font-weight: 700; opacity: 0.8; margin-bottom: 2px; }
+    .task-title { font-size: 13px; font-weight: 700; line-height: 1.35; word-break: break-word; }
+    .task-title.clickable { cursor: pointer; }
+    .task-title.clickable:hover { text-decoration: underline; }
+    .task-title.done-text { text-decoration: line-through; }
+    .task-meta {
+      display: flex; flex-wrap: wrap; align-items: center; gap: 8px;
+      margin-top: 6px; font-size: 11px; opacity: 0.85;
+    }
+    .meta-badge {
+      padding: 1px 6px; border-radius: 6px; background: rgba(255,255,255,0.75); font-size: 10px; font-weight: 700;
+    }
+    .play-btn {
+      width: 28px; height: 28px; border-radius: 50%; flex-shrink: 0;
+      background: rgba(255,255,255,0.88); border: 1px solid rgba(0,0,0,0.06);
+      display: flex; align-items: center; justify-content: center; color: var(--ink);
+    }
+    .play-btn:hover, .play-btn.active { background: var(--ink); color: #FFF; }
+
+    /* Week View */
+    .week-scroll { overflow-x: auto; padding-bottom: 8px; }
+    .week-inner { min-width: 860px; }
+    .week-headers { display: grid; grid-template-columns: repeat(7, 1fr); gap: 10px; margin-bottom: 14px; }
+    .week-day-head {
+      border-radius: 16px; padding: 12px; background: var(--milky-tile); cursor: pointer;
+      display: flex; justify-content: space-between; align-items: flex-start; transition: background 0.15s;
+    }
+    .week-day-head:hover { background: #E9E8E1; }
+    .week-day-head.today { background: var(--ink); color: #FFF; }
+    .week-day-head.past { opacity: 0.65; }
+    .week-cols { display: grid; grid-template-columns: repeat(7, 1fr); gap: 10px; min-height: 440px; }
+    .week-col {
+      border-top: 1px solid var(--milky-border); padding: 8px 4px;
+      display: flex; flex-direction: column; gap: 8px; border-radius: 14px;
+    }
+    .week-col.today { background: rgba(255,255,255,0.75); }
+
+    /* Month View */
+    .month-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; }
+    .month-cell {
+      min-height: 82px; padding: 7px; border-radius: 12px;
+      background: #FFF; border: 1px solid var(--milky-border);
+      display: flex; flex-direction: column; justify-content: space-between; cursor: pointer;
+    }
+    .month-cell:hover { background: #F7F6F2; }
+    .month-cell.today { background: var(--ink); color: #FFF; border-color: var(--ink); }
+    .month-cell.past { opacity: 0.65; }
+    .month-chip {
+      font-size: 10px; font-weight: 600; padding: 2px 5px; border-radius: 5px;
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 3px;
+    }
+
+    /* Timer Dial */
+    .timer-wrap { display: flex; flex-direction: column; align-items: center; text-align: center; padding: 16px 8px; }
+    .dial-box { position: relative; width: 240px; height: 240px; margin: 14px 0; }
+    .dial-center {
+      position: absolute; inset: 0; display: flex; flex-direction: column;
+      align-items: center; justify-content: center;
+    }
+    .dial-clock { font-size: 44px; font-weight: 300; letter-spacing: -0.02em; line-height: 1; }
+
+    /* Mobile Bottom Navigation */
+    .mobile-nav {
+      position: fixed; bottom: 12px; left: 12px; right: 12px; z-index: 40;
+      background: #14141C; border: 1px solid #282836; border-radius: 99px;
+      padding: 7px 10px; display: flex; align-items: center; justify-content: space-around;
+      box-shadow: 0 10px 28px rgba(0,0,0,0.28);
+    }
+    @media (min-width: 1024px) { .mobile-nav { display: none; } }
+    .mnav-btn {
+      display: flex; flex-direction: column; align-items: center; gap: 2px;
+      font-size: 10px; font-weight: 600; color: #8E8D9E; padding: 4px 6px;
+    }
+    .mnav-btn.active { color: var(--obsidian-accent); }
+    .mnav-add {
+      padding: 8px 14px; border-radius: 99px; background: var(--primary); color: #FFF;
+      font-size: 11.5px; font-weight: 700; display: flex; align-items: center; gap: 4px;
+    }
+
+    /* Floating Active Timer Pill */
+    .float-timer {
+      position: fixed; bottom: 78px; inset-inline-end: 16px; z-index: 45;
+      background: var(--obsidian); color: #FFF; border: 1px solid var(--obsidian-border);
+      padding: 8px 14px; border-radius: 99px; display: flex; align-items: center; gap: 10px;
+      box-shadow: 0 8px 24px rgba(0,0,0,0.25); font-size: 12px;
+    }
+    @media (min-width: 1024px) { .float-timer { bottom: 24px; inset-inline-end: 28px; } }
+
+    /* ==================== 5. MODALS & FORM CONTROLS ==================== */
+    .modal-backdrop {
+      position: fixed; inset: 0; z-index: 60; background: rgba(17,17,22,0.58);
+      display: flex; align-items: center; justify-content: center; padding: 14px;
+    }
+    .modal-card {
+      background: #FFF; border: 1px solid var(--milky-border); border-radius: 20px;
+      width: 100%; max-width: 500px; max-height: 90vh; overflow-y: auto; padding: 20px;
+      box-shadow: 0 20px 50px rgba(0,0,0,0.22);
+    }
+    .modal-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; }
+    .modal-title { font-size: 16px; font-weight: 700; margin: 0; }
+    .close-btn {
+      width: 30px; height: 30px; border-radius: 8px; color: var(--muted);
+      display: flex; align-items: center; justify-content: center;
+    }
+    .close-btn:hover { background: var(--milky-tile); color: var(--ink); }
+
+    .field { margin-bottom: 14px; }
+    .field-label { display: block; font-size: 12px; font-weight: 600; color: var(--muted); margin-bottom: 6px; }
+    .text-input, .text-area {
+      width: 100%; padding: 9px 12px; border-radius: 12px;
+      background: var(--milky); border: 1px solid var(--milky-border);
+      font-size: 13px; color: var(--ink); outline: none;
+    }
+    .text-input:focus, .text-area:focus { border-color: var(--primary); background: #FFF; }
+    .chips-wrap { display: flex; flex-wrap: wrap; gap: 6px; }
+    .choice-pill {
+      padding: 6px 11px; border-radius: 11px; font-size: 12px; font-weight: 600;
+      background: var(--milky); border: 1px solid var(--milky-border); color: var(--muted);
+      display: inline-flex; align-items: center; gap: 6px; transition: all 0.14s;
+    }
+    .choice-pill.active { background: var(--ink); color: #FFF; border-color: var(--ink); }
+    .choice-pill.cat-active { outline: 2px solid var(--ink); outline-offset: 1px; }
+
+    .swatch-btn {
+      width: 24px; height: 24px; border-radius: 50%; transition: transform 0.12s;
+      border: 2px solid transparent;
+    }
+    .swatch-btn.active { border-color: var(--ink); transform: scale(1.12); }
+
+    /* In-App Date & Time Picker Boxes */
+    .picker-trigger {
+      width: 100%; padding: 9px 12px; border-radius: 12px;
+      background: var(--milky); border: 1px solid var(--milky-border);
+      display: flex; align-items: center; justify-content: space-between;
+      font-size: 12.5px; font-weight: 600; color: var(--ink);
+    }
+    .picker-trigger:hover { border-color: var(--primary); }
+    .picker-popover {
+      margin-top: 8px; padding: 12px; border-radius: 14px;
+      background: var(--milky); border: 1px solid var(--milky-border);
+    }
+    .cal-day-btn {
+      width: 32px; height: 32px; margin: 0 auto; border-radius: 9px;
+      font-size: 12px; font-weight: 600; color: var(--ink);
+    }
+    .cal-day-btn:hover { background: #FFF; }
+    .cal-day-btn.selected { background: var(--primary); color: #FFF; }
+    .cal-day-btn:disabled { color: #C5C3BA; cursor: not-allowed; }
+
+    /* Toast */
+    .toast-stack {
+      position: fixed; top: 16px; inset-inline-end: 16px; z-index: 80;
+      display: flex; flex-direction: column; gap: 8px; max-width: 300px; pointer-events: none;
+    }
+    .toast-item {
+      pointer-events: auto; padding: 10px 14px; border-radius: 12px;
+      background: var(--obsidian); color: #FFF; border: 1px solid var(--obsidian-border);
+      font-size: 12px; font-weight: 600; box-shadow: 0 10px 25px rgba(0,0,0,0.22);
+    }
+
+    /* Helpers */
+    .row-between { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .row-gap { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .stack-sm { display: flex; flex-direction: column; gap: 8px; }
+    .stack-md { display: flex; flex-direction: column; gap: 14px; }
+    .empty-state { text-align: center; padding: 36px 12px; font-size: 13px; color: var(--muted); }
+    .dot-grid {
+      background-image: radial-gradient(#DBD9D0 1px, transparent 1px);
+      background-size: 18px 18px;
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <!-- ==================== DESKTOP SIDEBAR ==================== -->
+    <aside class="sidebar dark-scroll">
+      <div class="brand-row">
+        <div class="brand-left">
+          <div class="brand-icon">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/><path d="M8 7h6"/><path d="M8 11h8"/></svg>
+          </div>
+          <span class="brand-title">TaskTrack</span>
+        </div>
+        <button class="lang-btn tabular" id="langBtnDesktop" onclick="toggleLanguage()">EN</button>
+      </div>
+
+      <!-- Pages -->
+      <div class="side-card">
+        <div class="side-label" data-i18n="pages">الأقسام</div>
+        <button class="nav-btn" data-nav="dashboard" onclick="switchTab('dashboard')">
+          <span class="nav-left">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/></svg>
+            <span data-i18n="navDashboard">نظرة عامة</span>
+          </span>
+          <span class="nav-badge tabular" id="badgeTodayNav">0</span>
+        </button>
+
+        <button class="nav-btn" data-nav="calendar" onclick="switchTab('calendar')">
+          <span class="nav-left">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+            <span data-i18n="navCalendar">التقويم</span>
+          </span>
+        </button>
+
+        <button class="nav-btn" data-nav="goals" onclick="switchTab('goals')">
+          <span class="nav-left">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></svg>
+            <span data-i18n="navGoals">الأهداف والامتحانات</span>
+          </span>
+          <span class="nav-badge muted tabular" id="badgeGoalsNav">0</span>
+        </button>
+
+        <button class="nav-btn" data-nav="timer" onclick="switchTab('timer')">
+          <span class="nav-left">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2 2"/><path d="M9 2h6"/></svg>
+            <span data-i18n="navTimer">مؤقت التركيز</span>
+          </span>
+          <span class="live-dot hidden" id="badgeTimerLive"></span>
+        </button>
+
+        <button class="nav-btn" data-nav="deferred" onclick="switchTab('deferred')">
+          <span class="nav-left">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+            <span data-i18n="navDeferred">المؤجلة والتذكيرات</span>
+          </span>
+          <span class="nav-badge amber hidden tabular" id="badgeDeferredNav">0</span>
+        </button>
+
+        <button class="nav-btn" data-nav="notes" onclick="switchTab('notes')">
+          <span class="nav-left">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+            <span data-i18n="navNotes">الملاحظات</span>
+          </span>
+          <span class="nav-badge muted tabular" id="badgeNotesNav">0</span>
+        </button>
+
+        <button class="nav-btn" data-nav="settings" onclick="switchTab('settings')">
+          <span class="nav-left">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+            <span data-i18n="navSettings">الإعدادات</span>
+          </span>
+        </button>
+      </div>
+
+      <!-- Daily Progress -->
+      <div class="side-card">
+        <div class="prog-head">
+          <span data-i18n="progressTitle">الإنجاز اليومي</span>
+          <span class="tabular" id="sidebarStudyTime">0m</span>
+        </div>
+        <div class="prog-main">
+          <span class="prog-pct tabular" id="sidebarProgressPct">0%</span>
+          <span class="prog-ratio tabular" id="sidebarProgressRatio">0/0</span>
+        </div>
+        <div class="prog-track">
+          <div class="prog-fill" id="sidebarProgressBar" style="width:0%"></div>
+        </div>
+      </div>
+
+      <!-- Mini Calendar -->
+      <div class="side-card">
+        <div class="mini-head">
+          <span class="mini-title tabular" id="miniCalLabel"></span>
+          <div class="mini-arrows">
+            <button class="mini-arrow" onclick="shiftMiniCal(-1)" aria-label="Prev">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="15 18 9 12 15 6"/></svg>
+            </button>
+            <button class="mini-arrow" onclick="shiftMiniCal(1)" aria-label="Next">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 18 15 12 9 6"/></svg>
+            </button>
+          </div>
+        </div>
+        <div class="mini-grid" id="miniCalWeekdays"></div>
+        <div class="mini-grid tabular" id="miniCalGrid"></div>
+      </div>
+
+      <!-- Profile Footer -->
+      <div class="side-footer">
+        <button class="profile-btn" onclick="openNameModal()">
+          <div class="avatar-circle" id="sidebarAvatar">S</div>
+          <div>
+            <div class="profile-name" id="sidebarUserName">أدخل اسمك</div>
+            <div class="sync-pill">
+              <span class="sync-dot local" id="syncDot"></span>
+              <span id="syncStatusShort" data-i18n="localReady">محلي</span>
+            </div>
+          </div>
+        </button>
+        <button class="lang-btn" onclick="switchTab('settings')" aria-label="Settings">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+        </button>
+      </div>
+    </aside>
+
+    <!-- ==================== MAIN WORKSPACE ==================== -->
+    <div class="workspace-wrap">
+      <!-- Mobile Header -->
+      <header class="mobile-header">
+        <div class="m-top-row">
+          <div class="brand-left">
+            <div class="brand-icon">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/><path d="M8 7h6"/></svg>
+            </div>
+            <span class="brand-title">TaskTrack</span>
+          </div>
+          <div class="row-gap">
+            <button class="lang-btn tabular" id="langBtnMobile" onclick="toggleLanguage()">EN</button>
+            <button class="lang-btn" onclick="switchTab('deferred')" aria-label="Deferred">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/></svg>
+            </button>
+            <button class="lang-btn" onclick="switchTab('settings')" aria-label="Settings">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+            </button>
+          </div>
+        </div>
+
+        <div class="m-greet-row">
+          <button onclick="openNameModal()" style="text-align:start">
+            <h1 class="m-greet-title" id="mobileGreeting">مرحباً، أدخل اسمك</h1>
+            <p class="m-greet-sub" data-i18n="tagline">خطوة بخطوة نحو هدفك</p>
+          </button>
+          <span class="tabular" id="mobileProgressPct" style="color:#34D399;font-weight:700;font-size:14px">0%</span>
+        </div>
+        <div class="prog-track">
+          <div class="prog-fill" id="mobileProgressBar" style="width:0%"></div>
+        </div>
+      </header>
+
+      <main class="workspace">
+        <!-- Top Controls Bar -->
+        <div class="top-bar">
+          <div class="desktop-greet">
+            <button onclick="openNameModal()"><h1 id="desktopGreeting">مرحباً، أدخل اسمك</h1></button>
+            <span data-i18n="tagline">خطوة بخطوة نحو هدفك</span>
+          </div>
+
+          <div class="top-controls">
+            <div class="search-box">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+              <input id="globalSearch" class="search-input" type="text" oninput="renderActiveView()" data-i18n-placeholder="searchPh" placeholder="بحث..." />
+            </div>
+
+            <div class="seg-group" id="dateNavGroup">
+              <button class="seg-btn" onclick="navigateDate(-1)" aria-label="Prev">‹</button>
+              <button class="seg-btn" onclick="goToToday()" data-i18n="today">اليوم</button>
+              <button class="seg-btn" onclick="navigateDate(1)" aria-label="Next">›</button>
+            </div>
+
+            <div class="seg-group" id="calViewSwitcher">
+              <button class="seg-btn" data-cview="day" onclick="setCalendarView('day')" data-i18n="viewDay">يوم</button>
+              <button class="seg-btn" data-cview="week" onclick="setCalendarView('week')" data-i18n="viewWeek">أسبوع</button>
+              <button class="seg-btn" data-cview="month" onclick="setCalendarView('month')" data-i18n="viewMonth">شهر</button>
+              <button class="seg-btn" data-cview="year" onclick="setCalendarView('year')" data-i18n="viewYear">سنة</button>
+            </div>
+
+            <button class="btn-primary" onclick="openTaskModal()">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+              <span data-i18n="addTask">إضافة مهمة</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Category & Status Filter Bar -->
+        <div class="filter-bar" id="categoryFilterBar"></div>
+
+        <!-- Past Date Locked Banner -->
+        <div class="past-banner hidden" id="pastDateBanner">
+          <div class="row-gap">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+            <span data-i18n="pastLockedDesc">يوم منتهي — للعرض فقط. لا يمكن التعديل على الأيام السابقة.</span>
+          </div>
+          <button class="btn-ghost" style="padding:5px 10px;font-size:11px" onclick="goToToday()" data-i18n="backToToday">العودة لليوم</button>
+        </div>
+
+        <!-- ==================== VIEW 1: DASHBOARD ==================== -->
+        <section id="view-dashboard" class="view-section hidden stack-md">
+          <div class="grid-4" id="dashboardStats"></div>
+          <div class="grid-2">
+            <div class="panel">
+              <div class="row-between" style="margin-bottom:12px">
+                <h2 style="margin:0;font-size:15px" data-i18n="todaySchedule">جدول اليوم</h2>
+                <button style="color:var(--primary);font-size:12px;font-weight:600" onclick="switchTab('calendar');setCalendarView('day')" data-i18n="viewAll">عرض الكل</button>
+              </div>
+              <div class="stack-sm" id="dashboardTodayList"></div>
+            </div>
+            <div class="panel">
+              <h2 style="margin:0 0 14px;font-size:15px" data-i18n="departmentBreakdown">توزيع الأقسام الدراسية</h2>
+              <div class="stack-md" id="dashboardCatBreakdown"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ==================== VIEW 2: CALENDAR ==================== -->
+        <section id="view-calendar" class="view-section">
+          <div id="calendarContainer"></div>
+        </section>
+
+        <!-- ==================== VIEW 3: GOALS & EXAMS ==================== -->
+        <section id="view-goals" class="view-section hidden stack-md">
+          <div class="row-between" style="flex-wrap:wrap">
+            <div>
+              <h2 style="margin:0;font-size:16px" data-i18n="goalsTitle">الأهداف والامتحانات (2026 – 2028)</h2>
+              <p style="margin:4px 0 0;font-size:12px;color:var(--muted)" data-i18n="goalsDesc">تتبع مواعيد الامتحانات وتسليمات مشروع التخرج مع عداد الأيام المتبقية</p>
+            </div>
+            <button class="btn-primary" onclick="openGoalModal()">
+              <span>+</span> <span data-i18n="addGoal">هدف / امتحان جديد</span>
+            </button>
+          </div>
+          <div class="grid-3" id="goalsGrid"></div>
+        </section>
+
+        <!-- ==================== VIEW 4: FOCUS TIMER ==================== -->
+        <section id="view-timer" class="view-section hidden">
+          <div class="grid-2">
+            <div class="panel timer-wrap">
+              <div class="row-between" style="width:100%;margin-bottom:8px">
+                <div style="text-align:start">
+                  <h2 style="margin:0;font-size:16px" data-i18n="focusTimer">مؤقت التركيز</h2>
+                  <div style="font-size:12px;color:var(--muted);margin-top:2px" id="timerTaskSubtitle"></div>
+                </div>
+                <div class="seg-group">
+                  <button class="seg-btn" id="btnModeCountdown" onclick="setTimerMode('countdown')" data-i18n="countdown">تنازلي</button>
+                  <button class="seg-btn" id="btnModeStopwatch" onclick="setTimerMode('stopwatch')" data-i18n="stopwatch">تصاعدي</button>
+                </div>
+              </div>
+
+              <div class="dial-box">
+                <svg width="240" height="240" viewBox="0 0 240 240" style="transform:rotate(-90deg)">
+                  <circle cx="120" cy="120" r="100" fill="none" stroke="#EFECE6" stroke-width="8" />
+                  <circle id="timerProgressRing" cx="120" cy="120" r="100" fill="none" stroke="#6D5CE7" stroke-width="8" stroke-linecap="round" stroke-dasharray="628.32" stroke-dashoffset="0" style="transition:stroke-dashoffset 0.3s" />
+                </svg>
+                <div class="dial-center">
+                  <span id="timerModeLabel" style="font-size:11px;color:var(--muted);font-weight:600;margin-bottom:4px">Countdown</span>
+                  <div id="timerClockDisplay" class="dial-clock tabular">25:00</div>
+                  <span id="timerLoggedInfo" class="tabular" style="font-size:11px;color:var(--muted);margin-top:6px"></span>
+                </div>
+              </div>
+
+              <div class="row-gap" id="timerPresetsWrap" style="justify-content:center;margin-bottom:14px">
+                <button class="choice-pill tabular" onclick="setTimerPreset(25)">25m</button>
+                <button class="choice-pill tabular" onclick="setTimerPreset(45)">45m</button>
+                <button class="choice-pill tabular" onclick="setTimerPreset(60)">60m</button>
+                <div class="row-gap" style="gap:4px">
+                  <input id="customTimerMin" type="number" min="1" max="180" value="30" class="text-input tabular" style="width:64px;padding:5px 8px;text-align:center" />
+                  <button class="btn-ghost" style="padding:5px 10px;font-size:11px" onclick="applyCustomTimerMin()" data-i18n="set">ضبط</button>
+                </div>
+              </div>
+
+              <div class="row-gap" style="justify-content:center">
+                <button class="btn-dark" style="padding:10px 24px" onclick="toggleTimerRun()" id="timerToggleText">ابدأ</button>
+                <button class="btn-ghost" onclick="resetTimer()" data-i18n="reset">إعادة ضبط</button>
+                <button class="btn-primary hidden" id="btnSaveSession" onclick="saveTimerSessionToTask()" data-i18n="saveSession">حفظ الجلسة</button>
+              </div>
+            </div>
+
+            <div class="panel">
+              <h3 style="margin:0 0 4px;font-size:15px" data-i18n="selectStudyTask">اختر مهمة للتركيز</h3>
+              <p style="margin:0 0 12px;font-size:12px;color:var(--muted)" data-i18n="selectStudyTaskDesc">مهام اليوم المتاحة لربطها بالمؤقت وتسجيل وقت الدراسة</p>
+              <div class="stack-sm" id="timerTaskPicker"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ==================== VIEW 5: DEFERRED & REMINDERS ==================== -->
+        <section id="view-deferred" class="view-section hidden">
+          <div class="grid-2">
+            <div class="panel">
+              <div class="row-between" style="margin-bottom:12px">
+                <div>
+                  <h2 style="margin:0;font-size:15px" data-i18n="deferredTitle">المهام المؤجلة تلقائياً</h2>
+                  <p style="margin:3px 0 0;font-size:12px;color:var(--muted)" data-i18n="deferredDesc">المهام غير المكتملة التي تم ترحيلها تلقائياً من أيام سابقة</p>
+                </div>
+                <span class="pill-chip tabular" id="deferredCountPill">0</span>
+              </div>
+              <div class="stack-sm" id="deferredTasksList"></div>
+            </div>
+
+            <div class="panel">
+              <h2 style="margin:0 0 4px;font-size:15px" data-i18n="remindersTitle">التذكيرات</h2>
+              <p style="margin:0 0 12px;font-size:12px;color:var(--muted)" data-i18n="remindersDesc">تنبيه صوتي هادئ وإشعار داخل الصفحة عند حلول الوقت</p>
+              <form onsubmit="addReminder(event)" class="row-gap" style="margin-bottom:12px">
+                <input id="remTitleInput" class="text-input" style="flex:1;min-width:140px" required data-i18n-placeholder="remPh" placeholder="عنوان التذكير..." />
+                <button type="button" class="btn-ghost tabular" id="remTimeBtn" onclick="cycleReminderTime()">09:00</button>
+                <button type="submit" class="btn-primary" data-i18n="add">إضافة</button>
+              </form>
+              <div class="stack-sm" id="remindersList"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ==================== VIEW 6: COLORED NOTES ==================== -->
+        <section id="view-notes" class="view-section hidden stack-md">
+          <div class="row-between" style="flex-wrap:wrap">
+            <div class="row-gap" id="noteFilterColors"></div>
+            <div class="row-gap">
+              <button class="btn-ghost" onclick="toggleNotesGridBg()" data-i18n="dotGrid">شبكة نقطية</button>
+              <button class="btn-primary" onclick="openNoteModal()">+ <span data-i18n="newNote">ملاحظة جديدة</span></button>
+            </div>
+          </div>
+          <div id="notesWorkspace" style="padding:8px;border-radius:16px">
+            <div class="grid-3" id="notesGrid"></div>
+          </div>
+        </section>
+
+        <!-- ==================== VIEW 7: SETTINGS ==================== -->
+        <section id="view-settings" class="view-section hidden stack-md" style="max-width:780px">
+          <!-- Profile -->
+          <div class="panel stack-sm">
+            <h2 style="margin:0;font-size:15px" data-i18n="profileSyncTitle">الملف الشخصي والمزامنة</h2>
+            <div class="row-gap">
+              <input id="settingsNameInput" class="text-input" style="flex:1;min-width:160px" data-i18n-placeholder="enterName" placeholder="أدخل اسمك..." />
+              <button class="btn-dark" onclick="saveNameFromSettings()" data-i18n="save">حفظ</button>
+            </div>
+            <div class="row-between" style="padding-top:10px;border-top:1px solid var(--milky-border);font-size:12px;color:var(--muted)">
+              <span><strong style="color:var(--ink)" data-i18n="syncStatusLabel">حالة المزامنة:</strong> <span id="settingsSyncText">محلي</span></span>
+            </div>
+          </div>
+
+          <!-- Card Style & Custom Colors -->
+          <div class="panel stack-md">
+            <div>
+              <h2 style="margin:0;font-size:15px" data-i18n="appearanceTitle">تخصيص شكل الكروت والألوان</h2>
+              <p style="margin:3px 0 0;font-size:12px;color:var(--muted)" data-i18n="appearanceDesc">اختر نمط الكروت والحواف وأضف ألوانك الخاصة لاستخدامها في الأقسام والملاحظات</p>
+            </div>
+
+            <div>
+              <div class="field-label" data-i18n="cardStyleLabel">شكل الكارت</div>
+              <div class="grid-3" id="cardStylePicker">
+                <button type="button" class="choice-pill" style="justify-content:center;padding:10px" data-cstyle="pastel" onclick="setCardStyle('pastel')" data-i18n="stylePastel">باستيل واضح</button>
+                <button type="button" class="choice-pill" style="justify-content:center;padding:10px" data-cstyle="stripe" onclick="setCardStyle('stripe')" data-i18n="styleStripe">شريط جانبي ملون</button>
+                <button type="button" class="choice-pill" style="justify-content:center;padding:10px" data-cstyle="white" onclick="setCardStyle('white')" data-i18n="styleWhite">أبيض أكاديمي</button>
+              </div>
+            </div>
+
+            <div>
+              <div class="field-label" data-i18n="cardShapeLabel">حواف الكارت</div>
+              <div class="row-gap">
+                <button type="button" class="choice-pill" data-cshape="soft" onclick="setCardShape('soft')" data-i18n="shapeSoft">كلاسيكي ناعم</button>
+                <button type="button" class="choice-pill" data-cshape="pill" onclick="setCardShape('pill')" data-i18n="shapePill">دائري مريح</button>
+              </div>
+            </div>
+
+            <div style="padding-top:12px;border-top:1px solid var(--milky-border)">
+              <div class="field-label" data-i18n="customColorsTitle">إضافة لون جديد خاص بك</div>
+              <form onsubmit="addCustomColor(event)" class="row-gap" style="margin-bottom:10px">
+                <input id="customColorHex" type="color" value="#2563EB" style="width:40px;height:36px;border-radius:10px;border:1px solid var(--milky-border);padding:2px;background:var(--milky)" />
+                <input id="customColorName" class="text-input" style="flex:1;min-width:140px" required data-i18n-placeholder="customColorPh" placeholder="اسم اللون (مثال: أزرق ملكي)..." />
+                <button type="submit" class="btn-dark" data-i18n="add">إضافة</button>
+              </form>
+              <div class="chips-wrap" id="customColorsList"></div>
+            </div>
+          </div>
+
+          <!-- Sections / Categories -->
+          <div class="panel stack-md">
+            <div>
+              <h2 style="margin:0;font-size:15px" data-i18n="categoriesTitle">الأقسام الدراسية والألوان</h2>
+              <p style="margin:3px 0 0;font-size:12px;color:var(--muted)" data-i18n="categoriesDesc">تظهر هذه الأقسام كخطوة أولى قبل إضافة أي مهمة جديدة</p>
+            </div>
+            <form onsubmit="addCategory(event)" class="stack-sm">
+              <div class="row-gap">
+                <input id="newCatName" class="text-input" style="flex:1" required data-i18n-placeholder="newCatPh" placeholder="اسم القسم الجديد..." />
+                <button type="submit" class="btn-primary" data-i18n="add">إضافة</button>
+              </div>
+              <div class="chips-wrap" id="newCatColorSwatches"></div>
+            </form>
+            <div class="stack-sm" id="settingsCategoriesList"></div>
+          </div>
+
+          <!-- Download, Backup & Firebase -->
+          <div class="panel stack-md">
+            <div>
+              <h2 style="margin:0;font-size:15px" data-i18n="deviceSyncTitle">تحميل التطبيق والنسخ الاحتياطي والمزامنة</h2>
+              <p style="margin:3px 0 0;font-size:12px;color:var(--muted)" data-i18n="deviceSyncDesc">حمّل نسخة مستقلة على جهازك أو اربط إعدادات Firebase للمزامنة بين اللابتوب والتلفون</p>
+            </div>
+            <div class="row-gap">
+              <button class="btn-primary" onclick="downloadStandaloneApp()" data-i18n="downloadAppBtn">تحميل التطبيق (TaskTrack.html)</button>
+              <button class="btn-ghost" onclick="exportDataBackup()" data-i18n="exportBackup">تصدير نسخة JSON</button>
+              <label class="btn-ghost" style="cursor:pointer">
+                <span data-i18n="importBackup">استيراد نسخة</span>
+                <input type="file" accept=".json" onchange="importDataBackup(event)" class="hidden" />
+              </label>
+            </div>
+            <div style="padding-top:12px;border-top:1px solid var(--milky-border)" class="stack-sm">
+              <div class="row-between">
+                <span style="font-size:12px;font-weight:700" data-i18n="customFirebaseLabel">إعدادات Firebase الشخصية (اختياري)</span>
+                <button type="button" style="font-size:11px;color:var(--danger);font-weight:600" onclick="clearCustomFirebaseConfig()" data-i18n="resetConfig">إعادة ضبط</button>
+              </div>
+              <textarea id="customFirebaseInput" rows="3" dir="ltr" class="text-area" style="font-family:monospace;font-size:11px" placeholder='{"apiKey":"...","authDomain":"...","projectId":"...","appId":"..."}'></textarea>
+              <div>
+                <button type="button" class="btn-dark" onclick="saveCustomFirebaseConfig()" data-i18n="connectFirebaseBtn">حفظ وربط السحابة</button>
+              </div>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <!-- ==================== FLOATING ACTIVE TIMER PILL ==================== -->
+  <div id="floatingTimerPill" class="float-timer hidden">
+    <span class="live-dot"></span>
+    <span id="floatTimerName" style="max-width:120px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">Focus</span>
+    <span id="floatTimerClock" class="tabular" style="color:var(--obsidian-accent);font-weight:700">25:00</span>
+    <button onclick="toggleTimerRun()" style="color:#FFF;font-size:11px;font-weight:700">⏯</button>
+    <button onclick="switchTab('timer')" style="color:var(--obsidian-accent);font-size:11px;font-weight:700" data-i18n="open">فتح</button>
+  </div>
+
+  <!-- ==================== MOBILE FLOATING DARK BOTTOM NAV ==================== -->
+  <nav class="mobile-nav">
+    <button class="mnav-btn" data-mnav="calendar" onclick="switchTab('calendar')">
+      <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+      <span data-i18n="mCalendar">التقويم</span>
+    </button>
+    <button class="mnav-btn" data-mnav="goals" onclick="switchTab('goals')">
+      <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></svg>
+      <span data-i18n="mGoals">الأهداف</span>
+    </button>
+    <button class="mnav-add" onclick="openTaskModal()">
+      <span>+</span><span data-i18n="mAdd">مهمة</span>
+    </button>
+    <button class="mnav-btn" data-mnav="timer" onclick="switchTab('timer')">
+      <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2 2"/><path d="M9 2h6"/></svg>
+      <span data-i18n="mTimer">المؤقت</span>
+    </button>
+    <button class="mnav-btn" data-mnav="notes" onclick="switchTab('notes')">
+      <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+      <span data-i18n="mNotes">ملاحظات</span>
+    </button>
+  </nav>
+
+  <!-- ==================== MODAL: ADD / EDIT TASK ==================== -->
+  <div id="taskModal" class="modal-backdrop hidden">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h3 class="modal-title" id="taskModalTitle" data-i18n="addTask">إضافة مهمة</h3>
+        <button class="close-btn" onclick="closeTaskModal()">✕</button>
+      </div>
+      <form onsubmit="saveTaskForm(event)">
+        <input type="hidden" id="taskIdInput" />
+        <input type="hidden" id="taskDateInput" />
+
+        <!-- Step 1: Section Pills + Quick Add Section -->
+        <div class="field">
+          <div class="row-between" style="margin-bottom:6px">
+            <label class="field-label" style="margin:0;color:var(--ink)" data-i18n="step1Category">1. اختر القسم الدراسي أولاً</label>
+            <button type="button" style="font-size:11.5px;font-weight:700;color:var(--primary)" onclick="toggleInlineCatBox()" data-i18n="quickAddCat">+ قسم جديد</button>
+          </div>
+          <div class="chips-wrap" id="modalCategorySelector"></div>
+          <div id="inlineCatBox" class="picker-popover hidden stack-sm">
+            <div class="row-gap">
+              <input id="inlineCatName" class="text-input" style="flex:1;padding:6px 10px" data-i18n-placeholder="newCatPh" placeholder="اسم القسم الجديد..." />
+              <button type="button" class="btn-dark" style="padding:6px 12px" onclick="saveInlineCategory()" data-i18n="add">إضافة</button>
+            </div>
+            <div class="chips-wrap" id="inlineCatSwatches"></div>
+          </div>
+        </div>
+
+        <div class="field">
+          <label class="field-label" data-i18n="taskTitle">عنوان المهمة</label>
+          <input id="taskTitleInput" class="text-input" required data-i18n-placeholder="taskTitlePh" placeholder="مثال: مراجعة الفصل الثالث من تحليل البيانات..." />
+        </div>
+
+        <!-- Custom In-App Date Picker (2026 - 2028) -->
+        <div class="field">
+          <label class="field-label" data-i18n="date">التاريخ</label>
+          <button type="button" class="picker-trigger" onclick="toggleInAppDatePicker('task')">
+            <span id="taskDateDisplay" class="tabular"></span>
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+          </button>
+          <div id="taskDatePickerBox" class="picker-popover hidden stack-sm">
+            <div class="chips-wrap">
+              <button type="button" class="choice-pill" onclick="quickPickDate('task', 0)" data-i18n="today">اليوم</button>
+              <button type="button" class="choice-pill" onclick="quickPickDate('task', 1)" data-i18n="tomorrow">غداً</button>
+              <button type="button" class="choice-pill" onclick="quickPickDate('task', 7)" data-i18n="nextWeek">الأسبوع القادم</button>
+              <button type="button" class="choice-pill tabular" style="color:var(--primary)" onclick="quickPickYear('task', 2027)">2027</button>
+              <button type="button" class="choice-pill tabular" style="color:var(--primary)" onclick="quickPickYear('task', 2028)">2028</button>
+            </div>
+            <div id="taskInlineCalRender"></div>
+          </div>
+        </div>
+
+        <!-- Custom In-App Time Stepper (No native time picker) -->
+        <div class="field">
+          <div class="grid-3">
+            <div>
+              <label class="field-label" data-i18n="startTime">من</label>
+              <button type="button" class="picker-trigger tabular" id="taskStartBtn" onclick="cycleTaskTime('start')">09:00</button>
+            </div>
+            <div>
+              <label class="field-label" data-i18n="endTime">إلى</label>
+              <button type="button" class="picker-trigger tabular" id="taskEndBtn" onclick="cycleTaskTime('end')">10:30</button>
+            </div>
+            <div>
+              <label class="field-label" data-i18n="focusMin">المؤقت (د)</label>
+              <input id="taskDurationInput" type="number" min="5" max="360" value="45" class="text-input tabular" />
+            </div>
+          </div>
+        </div>
+
+        <!-- Priority Pills -->
+        <div class="field">
+          <label class="field-label" data-i18n="priority">الأولوية</label>
+          <div class="chips-wrap" id="modalPriorityPills"></div>
+        </div>
+
+        <!-- Recurrence Pills -->
+        <div class="field">
+          <label class="field-label" data-i18n="recurrence">التكرار</label>
+          <div class="chips-wrap" id="modalRecurrencePills"></div>
+        </div>
+
+        <!-- Subtasks -->
+        <div class="field picker-popover">
+          <div class="field-label" style="color:var(--ink)" data-i18n="subtasks">المهام الفرعية</div>
+          <div class="row-gap" style="margin-bottom:8px">
+            <input id="subtaskDraftInput" class="text-input" style="flex:1;background:#FFF;padding:6px 10px" data-i18n-placeholder="subtaskPh" placeholder="أضف خطوة فرعية..." />
+            <button type="button" class="btn-dark" style="padding:6px 12px" onclick="addSubtaskDraft()">+</button>
+          </div>
+          <div class="stack-sm" id="modalSubtasksList"></div>
+        </div>
+
+        <div class="row-between" style="margin-top:16px">
+          <button type="button" id="btnDeleteTask" class="btn-danger hidden" onclick="deleteModalTask()" data-i18n="delete">حذف</button>
+          <div class="row-gap" style="margin-inline-start:auto">
+            <button type="button" class="btn-ghost" onclick="closeTaskModal()" data-i18n="cancel">إلغاء</button>
+            <button type="submit" class="btn-primary" data-i18n="save">حفظ</button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: GOAL / EXAM ==================== -->
+  <div id="goalModal" class="modal-backdrop hidden">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h3 class="modal-title" id="goalModalTitle" data-i18n="addGoal">هدف / امتحان جديد</h3>
+        <button class="close-btn" onclick="closeGoalModal()">✕</button>
+      </div>
+      <form onsubmit="saveGoalForm(event)">
+        <input type="hidden" id="goalIdInput" />
+        <input type="hidden" id="goalDateInput" />
+
+        <div class="field">
+          <label class="field-label" data-i18n="noteDepartment">القسم الدراسي</label>
+          <div class="chips-wrap" id="goalCatSelector"></div>
+        </div>
+
+        <div class="field">
+          <label class="field-label" data-i18n="goalTitleLabel">عنوان الهدف أو الامتحان</label>
+          <input id="goalTitleInput" class="text-input" required data-i18n-placeholder="goalTitlePh" placeholder="مثال: مناقشة مشروع التخرج 2027..." />
+        </div>
+
+        <div class="field">
+          <label class="field-label" data-i18n="targetDateLabel">التاريخ المستهدف</label>
+          <button type="button" class="picker-trigger" onclick="toggleInAppDatePicker('goal')">
+            <span id="goalDateDisplay" class="tabular"></span>
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+          </button>
+          <div id="goalDatePickerBox" class="picker-popover hidden stack-sm">
+            <div class="chips-wrap">
+              <button type="button" class="choice-pill" onclick="quickPickDate('goal', 7)" data-i18n="nextWeek">الأسبوع القادم</button>
+              <button type="button" class="choice-pill tabular" style="color:var(--primary)" onclick="quickPickYear('goal', 2027)">2027</button>
+              <button type="button" class="choice-pill tabular" style="color:var(--primary)" onclick="quickPickYear('goal', 2028)">2028</button>
+            </div>
+            <div id="goalInlineCalRender"></div>
+          </div>
+        </div>
+
+        <div class="field">
+          <div class="row-between" style="margin-bottom:4px">
+            <span class="field-label" style="margin:0" data-i18n="progressTitle">الإنجاز</span>
+            <span id="goalProgressVal" class="tabular" style="font-size:12px;font-weight:700">0%</span>
+          </div>
+          <input id="goalProgressInput" type="range" min="0" max="100" step="5" value="0" style="width:100%" oninput="document.getElementById('goalProgressVal').textContent=this.value+'%'" />
+        </div>
+
+        <div class="row-between" style="margin-top:16px">
+          <button type="button" id="btnDeleteGoal" class="btn-danger hidden" onclick="deleteModalGoal()" data-i18n="delete">حذف</button>
+          <div class="row-gap" style="margin-inline-start:auto">
+            <button type="button" class="btn-ghost" onclick="closeGoalModal()" data-i18n="cancel">إلغاء</button>
+            <button type="submit" class="btn-primary" data-i18n="save">حفظ</button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: STUDY NOTE ==================== -->
+  <div id="noteModal" class="modal-backdrop hidden">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h3 class="modal-title" id="noteModalTitle" data-i18n="newNote">ملاحظة جديدة</h3>
+        <button class="close-btn" onclick="closeNoteModal()">✕</button>
+      </div>
+      <form onsubmit="saveNoteForm(event)">
+        <input type="hidden" id="noteIdInput" />
+
+        <div class="field">
+          <div class="row-between" style="margin-bottom:8px">
+            <span class="field-label" style="margin:0" data-i18n="pickColor">اختر اللون</span>
+            <label style="font-size:12px;font-weight:600;color:var(--muted);display:flex;align-items:center;gap:6px;cursor:pointer">
+              <input id="notePinnedInput" type="checkbox" />
+              <span data-i18n="pinTop">تثبيت بالأعلى</span>
+            </label>
+          </div>
+          <div class="chips-wrap" id="noteColorPicker"></div>
+        </div>
+
+        <div class="field">
+          <label class="field-label" data-i18n="noteDepartment">القسم الدراسي</label>
+          <div class="chips-wrap" id="noteCategoryPills"></div>
+        </div>
+
+        <div class="field">
+          <input id="noteTitleInput" class="text-input" style="font-weight:700" required data-i18n-placeholder="noteTitlePh" placeholder="عنوان الملاحظة..." />
+        </div>
+
+        <div class="field">
+          <textarea id="noteContentInput" rows="3" class="text-area" data-i18n-placeholder="noteContentPh" placeholder="اكتب ملخص المحاضرة أو ملاحظاتك هنا..."></textarea>
+        </div>
+
+        <div class="field picker-popover">
+          <div class="field-label" style="color:var(--ink)" data-i18n="checklist">قائمة تحقق (Checkboxes)</div>
+          <div class="row-gap" style="margin-bottom:6px">
+            <input id="noteCheckInput" class="text-input" style="flex:1;background:#FFF;padding:6px 10px" data-i18n-placeholder="addCheckPh" placeholder="عنصر جديد..." />
+            <button type="button" class="btn-dark" style="padding:6px 12px" onclick="addNoteCheckDraft()">+</button>
+          </div>
+          <div class="stack-sm" id="noteCheckDraftList"></div>
+        </div>
+
+        <div class="field picker-popover">
+          <div class="field-label" style="color:var(--ink)" data-i18n="bulletList">قائمة نقطية</div>
+          <div class="row-gap" style="margin-bottom:6px">
+            <input id="noteBulletInput" class="text-input" style="flex:1;background:#FFF;padding:6px 10px" data-i18n-placeholder="addBulletPh" placeholder="نقطة جديدة..." />
+            <button type="button" class="btn-dark" style="padding:6px 12px" onclick="addNoteBulletDraft()">+</button>
+          </div>
+          <div class="stack-sm" id="noteBulletDraftList"></div>
+        </div>
+
+        <div class="row-between" style="margin-top:16px">
+          <button type="button" id="btnDeleteNote" class="btn-danger hidden" onclick="deleteModalNote()" data-i18n="delete">حذف</button>
+          <div class="row-gap" style="margin-inline-start:auto">
+            <button type="button" class="btn-ghost" onclick="closeNoteModal()" data-i18n="cancel">إلغاء</button>
+            <button type="submit" class="btn-primary" data-i18n="save">حفظ</button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: ENTER NAME ==================== -->
+  <div id="nameModal" class="modal-backdrop hidden">
+    <div class="modal-card" style="max-width:380px">
+      <div class="modal-head">
+        <h3 class="modal-title" data-i18n="welcomeNameTitle">تخصيص مساحة الدراسة</h3>
+        <button class="close-btn" onclick="closeNameModal()">✕</button>
+      </div>
+      <p style="margin:0 0 12px;font-size:12.5px;color:var(--muted)" data-i18n="welcomeNameDesc">أدخل اسمك ليظهر في الترحيب اليومي</p>
+      <form onsubmit="saveNameModal(event)" class="stack-sm">
+        <input id="modalNameInput" class="text-input" required data-i18n-placeholder="enterName" placeholder="أدخل اسمك..." />
+        <div class="row-gap" style="justify-content:flex-end;margin-top:6px">
+          <button type="button" class="btn-ghost" onclick="closeNameModal()" data-i18n="cancel">إلغاء</button>
+          <button type="submit" class="btn-primary" data-i18n="save">حفظ</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Toast Stack -->
+  <div id="toastStack" class="toast-stack"></div>
+
+  <!-- ==================== CORE APPLICATION SCRIPT (ZERO EXTERNAL DEPENDENCIES) ==================== -->
+  <script>
+    (function () {
+      'use strict';
+
+      // ==================== 1. CONSTANTS & I18N ====================
+      const BUILTIN_COLORS = ['mint', 'lavender', 'sky', 'amber', 'rose', 'coral', 'teal', 'indigo', 'olive', 'peach', 'slate'];
+      const TIME_SLOTS = ['07:00','08:00','09:00','10:00','10:30','11:00','12:00','13:00','14:00','15:00','16:00','17:00','18:00','19:00','20:00','21:00','22:00'];
+      const LS_KEY = 'tasktrack_v3_state';
+      const LS_FB_KEY = 'tasktrack_v3_firebase';
+
+      const DEFAULT_CATEGORIES = [
+        { id: 'cat-uni', nameAr: 'جامعة', nameEn: 'University', color: 'mint' },
+        { id: 'cat-grad', nameAr: 'مشروع تخرج', nameEn: 'Graduation Project', color: 'lavender' },
+        { id: 'cat-data', nameAr: 'دراسة تحليل بيانات', nameEn: 'Data Analytics Study', color: 'sky' },
+        { id: 'cat-personal', nameAr: 'شخصي', nameEn: 'Personal', color: 'peach' }
+      ];
+
+      const I18N = {
+        ar: {
+          pages: 'الأقسام', navDashboard: 'نظرة عامة', navCalendar: 'التقويم', navGoals: 'الأهداف والامتحانات',
+          navTimer: 'مؤقت التركيز', navDeferred: 'المؤجلة والتذكيرات', navNotes: 'الملاحظات', navSettings: 'الإعدادات',
+          progressTitle: 'الإنجاز اليومي', localReady: 'محلي جاهز', cloudSynced: 'متصل بالسحابة',
+          tagline: 'خطوة بخطوة نحو هدفك', searchPh: 'بحث...', today: 'اليوم', tomorrow: 'غداً', nextWeek: 'الأسبوع القادم',
+          viewDay: 'يوم', viewWeek: 'أسبوع', viewMonth: 'شهر', viewYear: 'سنة',
+          addTask: 'إضافة مهمة', editTask: 'تعديل المهمة', all: 'الكل',
+          pastLockedDesc: 'يوم منتهي — للعرض فقط. لا يمكن التعديل على الأيام السابقة.', backToToday: 'العودة لليوم',
+          todaySchedule: 'جدول اليوم', viewAll: 'عرض الكل', departmentBreakdown: 'توزيع الأقسام الدراسية',
+          goalsTitle: 'الأهداف والامتحانات (2026 – 2028)', goalsDesc: 'تتبع مواعيد الامتحانات وتسليمات مشروع التخرج مع عداد الأيام المتبقية',
+          addGoal: 'هدف / امتحان جديد', editGoal: 'تعديل الهدف', goalTitleLabel: 'عنوان الهدف أو الامتحان',
+          goalTitlePh: 'مثال: مناقشة مشروع التخرج 2027...', targetDateLabel: 'التاريخ المستهدف',
+          daysLeft: 'يوم متبقي', passedLabel: 'انتهى الموعد', noGoals: 'لا توجد أهداف أو امتحانات بعد',
+          focusTimer: 'مؤقت التركيز', freeSession: 'جلسة تركيز حرة', countdown: 'تنازلي', stopwatch: 'تصاعدي',
+          set: 'ضبط', start: 'ابدأ', pause: 'إيقاف مؤقت', reset: 'إعادة ضبط', saveSession: 'حفظ الجلسة',
+          selectStudyTask: 'اختر مهمة للتركيز', selectStudyTaskDesc: 'مهام اليوم المتاحة لربطها بالمؤقت وتسجيل وقت الدراسة',
+          deferredTitle: 'المهام المؤجلة تلقائياً', deferredDesc: 'المهام غير المكتملة التي تم ترحيلها تلقائياً من أيام سابقة',
+          remindersTitle: 'التذكيرات', remindersDesc: 'تنبيه صوتي هادئ وإشعار داخل الصفحة عند حلول الوقت',
+          remPh: 'عنوان التذكير...', add: 'إضافة', dotGrid: 'شبكة نقطية', newNote: 'ملاحظة جديدة', editNote: 'تعديل الملاحظة',
+          pickColor: 'اختر اللون', pinTop: 'تثبيت بالأعلى', noteDepartment: 'القسم الدراسي', noneOption: 'بدون قسم',
+          profileSyncTitle: 'الملف الشخصي والمزامنة', enterName: 'أدخل اسمك...', save: 'حفظ', syncStatusLabel: 'حالة المزامنة:',
+          appearanceTitle: 'تخصيص شكل الكروت والألوان', appearanceDesc: 'اختر نمط الكروت والحواف وأضف ألوانك الخاصة لاستخدامها في الأقسام والملاحظات',
+          cardStyleLabel: 'شكل الكارت', stylePastel: 'باستيل واضح', styleStripe: 'شريط جانبي ملون', styleWhite: 'أبيض أكاديمي',
+          cardShapeLabel: 'حواف الكارت', shapeSoft: 'كلاسيكي ناعم', shapePill: 'دائري مريح',
+          customColorsTitle: 'إضافة لون جديد خاص بك', customColorPh: 'اسم اللون (مثال: أزرق ملكي)...',
+          categoriesTitle: 'الأقسام الدراسية والألوان', categoriesDesc: 'تظهر هذه الأقسام كخطوة أولى قبل إضافة أي مهمة جديدة',
+          newCatPh: 'اسم القسم الجديد...', quickAddCat: '+ قسم جديد',
+          deviceSyncTitle: 'تحميل التطبيق والنسخ الاحتياطي والمزامنة', deviceSyncDesc: 'حمّل نسخة مستقلة على جهازك أو اربط إعدادات Firebase للمزامنة بين اللابتوب والتلفون',
+          downloadAppBtn: 'تحميل التطبيق (TaskTrack.html)', exportBackup: 'تصدير نسخة JSON', importBackup: 'استيراد نسخة',
+          customFirebaseLabel: 'إعدادات Firebase الشخصية (اختياري)', resetConfig: 'إعادة ضبط', connectFirebaseBtn: 'حفظ وربط السحابة',
+          open: 'فتح', mCalendar: 'التقويم', mGoals: 'الأهداف', mAdd: 'مهمة', mTimer: 'المؤقت', mNotes: 'ملاحظات',
+          step1Category: '1. اختر القسم الدراسي أولاً', taskTitle: 'عنوان المهمة', taskTitlePh: 'مثال: مراجعة الفصل الثالث من تحليل البيانات...',
+          date: 'التاريخ', startTime: 'من', endTime: 'إلى', focusMin: 'المؤقت (د)',
+          priority: 'الأولوية', prioLow: 'منخفضة', prioMedium: 'متوسطة', prioHigh: 'عالية',
+          recurrence: 'التكرار', recNone: 'بدون', recDaily: 'يومياً', recWeekly: 'أسبوعياً', recMonthly: 'شهرياً',
+          subtasks: 'المهام الفرعية', subtaskPh: 'أضف خطوة فرعية...', delete: 'حذف', cancel: 'إلغاء',
+          noteTitlePh: 'عنوان الملاحظة...', noteContentPh: 'اكتب ملخص المحاضرة أو ملاحظاتك هنا...',
+          checklist: 'قائمة تحقق (Checkboxes)', addCheckPh: 'عنصر جديد...', bulletList: 'قائمة نقطية', addBulletPh: 'نقطة جديدة...',
+          welcomeNameTitle: 'تخصيص مساحة الدراسة', welcomeNameDesc: 'أدخل اسمك ليظهر في الترحيب اليومي',
+          greetPrefix: 'مرحباً، ', greetFallback: 'أدخل اسمك', tasksDone: 'مكتملة',
+          noTasksDay: 'لا توجد مهام مجدولة لهذا اليوم', noDeferred: 'لا توجد مهام مؤجلة حالياً',
+          noReminders: 'لا توجد تذكيرات مضافة', noNotes: 'لا توجد ملاحظات بعد',
+          deferredFrom: 'مؤجلة من', readOnly: 'للعرض فقط',
+          statToday: 'مهام اليوم', statDone: 'المكتملة', statStudy: 'وقت الدراسة', statDef: 'المؤجلة',
+          pastLockedToast: 'الأيام السابقة مقفلة للعرض فقط', timerDoneToast: 'انتهت جلسة التركيز بنجاح',
+          rolloverToast: 'تم ترحيل مهام غير مكتملة إلى اليوم',
+          weekdays: ['الأحد','الإثنين','الثلاثاء','الأربعاء','الخميس','الجمعة','السبت'],
+          weekdaysShort: ['أحد','إثن','ثلا','أرب','خمي','جمع','سبت'],
+          months: ['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر']
+        },
+        en: {
+          pages: 'Pages', navDashboard: 'Overview', navCalendar: 'Calendar', navGoals: 'Goals & Exams',
+          navTimer: 'Focus Timer', navDeferred: 'Deferred & Reminders', navNotes: 'Notes', navSettings: 'Settings',
+          progressTitle: 'Daily Progress', localReady: 'Local Ready', cloudSynced: 'Cloud Synced',
+          tagline: 'Keep moving forward!', searchPh: 'Search...', today: 'Today', tomorrow: 'Tomorrow', nextWeek: 'Next Week',
+          viewDay: 'Day', viewWeek: 'Week', viewMonth: 'Month', viewYear: 'Year',
+          addTask: 'Add Task', editTask: 'Edit Task', all: 'All',
+          pastLockedDesc: 'Past day — Read-only. Tasks in previous days cannot be modified.', backToToday: 'Back to Today',
+          todaySchedule: "Today's Schedule", viewAll: 'View all', departmentBreakdown: 'Academic Sections',
+          goalsTitle: 'Goals & Exams (2026 – 2028)', goalsDesc: 'Track exams, graduation milestones, and study goals with live day countdowns',
+          addGoal: 'New Goal / Exam', editGoal: 'Edit Goal', goalTitleLabel: 'Goal or Exam Title',
+          goalTitlePh: 'e.g., Graduation Project Defense 2027...', targetDateLabel: 'Target Date',
+          daysLeft: 'days left', passedLabel: 'Passed', noGoals: 'No goals or exams yet',
+          focusTimer: 'Focus Timer', freeSession: 'Free focus session', countdown: 'Countdown', stopwatch: 'Stopwatch',
+          set: 'Set', start: 'Start', pause: 'Pause', reset: 'Reset', saveSession: 'Save Session',
+          selectStudyTask: 'Select a Study Task', selectStudyTaskDesc: "Link today's tasks to track real focus time",
+          deferredTitle: 'Auto-Deferred Tasks', deferredDesc: 'Incomplete tasks automatically rolled over from previous days',
+          remindersTitle: 'Reminders', remindersDesc: 'Gentle audio chime and in-app notification at scheduled time',
+          remPh: 'Reminder title...', add: 'Add', dotGrid: 'Dot Grid', newNote: 'New Note', editNote: 'Edit Note',
+          pickColor: 'Select Color', pinTop: 'Pin to top', noteDepartment: 'Section', noneOption: 'None',
+          profileSyncTitle: 'Profile & Sync', enterName: 'Enter your name...', save: 'Save', syncStatusLabel: 'Sync Status:',
+          appearanceTitle: 'Card Style & Custom Colors', appearanceDesc: 'Customize card designs, corner shapes, and create your own custom colors',
+          cardStyleLabel: 'Card Style', stylePastel: 'Vivid Pastel', styleStripe: 'Left Accent Stripe', styleWhite: 'Clean Academic',
+          cardShapeLabel: 'Card Corners', shapeSoft: 'Classic Soft', shapePill: 'Rounded Pill',
+          customColorsTitle: 'Create Custom Color', customColorPh: 'Color name (e.g., Royal Blue)...',
+          categoriesTitle: 'Academic Sections & Colors', categoriesDesc: 'Selected first before creating any new task',
+          newCatPh: 'New section name...', quickAddCat: '+ New Section',
+          deviceSyncTitle: 'Download App, Backup & Sync', deviceSyncDesc: 'Download a standalone copy or connect Firebase for live Laptop + Phone sync',
+          downloadAppBtn: 'Download App (TaskTrack.html)', exportBackup: 'Export JSON Backup', importBackup: 'Import Backup',
+          customFirebaseLabel: 'Personal Firebase Config (optional)', resetConfig: 'Reset', connectFirebaseBtn: 'Save & Connect Cloud',
+          open: 'Open', mCalendar: 'Calendar', mGoals: 'Goals', mAdd: 'Task', mTimer: 'Timer', mNotes: 'Notes',
+          step1Category: '1. Select Section First', taskTitle: 'Task Title', taskTitlePh: 'e.g., Review Data Analytics Chapter 3...',
+          date: 'Date', startTime: 'Start', endTime: 'End', focusMin: 'Timer (m)',
+          priority: 'Priority', prioLow: 'Low', prioMedium: 'Medium', prioHigh: 'High',
+          recurrence: 'Recurrence', recNone: 'None', recDaily: 'Daily', recWeekly: 'Weekly', recMonthly: 'Monthly',
+          subtasks: 'Subtasks', subtaskPh: 'Add a subtask...', delete: 'Delete', cancel: 'Cancel',
+          noteTitlePh: 'Note title...', noteContentPh: 'Write lecture summary or study notes...',
+          checklist: 'Checklist', addCheckPh: 'New item...', bulletList: 'Bullet List', addBulletPh: 'New point...',
+          welcomeNameTitle: 'Personalize Workspace', welcomeNameDesc: 'Enter your name for your daily greeting',
+          greetPrefix: 'Hi, ', greetFallback: 'enter your name', tasksDone: 'done',
+          noTasksDay: 'No tasks scheduled for this day', noDeferred: 'No deferred tasks right now',
+          noReminders: 'No reminders added yet', noNotes: 'No notes yet',
+          deferredFrom: 'Deferred from', readOnly: 'Read-only',
+          statToday: "Today's Tasks", statDone: 'Completed', statStudy: 'Focus Time', statDef: 'Deferred',
+          pastLockedToast: 'Past dates are locked (read-only)', timerDoneToast: 'Focus session completed!',
+          rolloverToast: 'Incomplete tasks rolled over to today',
+          weekdays: ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'],
+          weekdaysShort: ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'],
+          months: ['January','February','March','April','May','June','July','August','September','October','November','December']
+        }
+      };
+
+      // ==================== 2. DATE HELPERS ====================
+      function fmtDate(d) {
+        return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+      }
+      function todayStr() { return fmtDate(new Date()); }
+      function parseDate(s) {
+        const p = String(s || todayStr()).split('-').map(Number);
+        return new Date(p[0] || 2026, (p[1] || 1) - 1, p[2] || 1);
+      }
+      function addDays(s, n) { const d = parseDate(s); d.setDate(d.getDate() + n); return fmtDate(d); }
+      function addMonths(s, n) { const d = parseDate(s); d.setMonth(d.getMonth() + n); return fmtDate(d); }
+      function isPast(s) { return s < todayStr(); }
+      function startOfWeek(s) { const d = parseDate(s); d.setDate(d.getDate() - d.getDay()); return fmtDate(d); }
+
+      // ==================== 3. STATE ====================
+      const state = {
+        lang: 'ar',
+        tab: 'calendar',
+        calView: 'week',
+        selectedDate: todayStr(),
+        miniCalDate: todayStr(),
+        categoryFilter: 'all',
+        noteColorFilter: 'all',
+        notesDotGrid: true,
+        cardStyle: 'pastel',
+        cardShape: 'soft',
+        userName: '',
+        customColors: [],
+        categories: JSON.parse(JSON.stringify(DEFAULT_CATEGORIES)),
+        tasks: [],
+        notes: [],
+        reminders: [],
+        goals: [],
+        // Drafts
+        draftCatId: 'cat-uni',
+        draftNewCatColor: 'mint',
+        draftInlineCatColor: 'teal',
+        draftPriority: 'medium',
+        draftRecurrence: 'none',
+        draftStartTime: '09:00',
+        draftEndTime: '10:30',
+        draftRemTime: '09:00',
+        draftSubtasks: [],
+        draftNoteColor: 'lavender',
+        draftNoteCatId: '',
+        draftNoteChecks: [],
+        draftNoteBullets: [],
+        draftGoalCatId: 'cat-grad',
+        inlinePickerMonth: { task: todayStr(), goal: '2027-01-01' },
+        // Timer
+        timer: {
+          mode: 'countdown',
+          taskId: null,
+          durationSec: 25 * 60,
+          remainingSec: 25 * 60,
+          elapsedSec: 0,
+          running: false,
+          intervalId: null
+        },
+        // Cloud
+        cloudConnected: false,
+        fbApi: null,
+        firedReminders: new Set(),
+        rolloverDoneFor: ''
+      };
+
+      function t(k) { return (I18N[state.lang] && I18N[state.lang][k]) || k; }
+      function esc(s) { return String(s || '').replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m])); }
+      function catName(c) {
+        if (!c) return '';
+        if (c.customName) return c.customName;
+        return state.lang === 'ar' ? (c.nameAr || c.nameEn) : (c.nameEn || c.nameAr);
+      }
+      function getCat(id) { return state.categories.find(c => c.id === id) || state.categories[0] || DEFAULT_CATEGORIES[0]; }
+      function getAllColors() { return BUILTIN_COLORS.concat(state.customColors.map(c => c.id)); }
+
+      function hexToRgb(hex) {
+        const clean = String(hex || '#6D5CE7').replace('#', '');
+        const full = clean.length === 3 ? clean.split('').map(x => x + x).join('') : clean;
+        const num = parseInt(full, 16) || 0;
+        return { r: (num >> 16) & 255, g: (num >> 8) & 255, b: num & 255 };
+      }
+      function colorCardAttrs(key) {
+        if (BUILTIN_COLORS.includes(key)) return { cls: 'p-' + key, style: '' };
+        const cc = state.customColors.find(c => c.id === key);
+        if (!cc) return { cls: 'p-lavender', style: '' };
+        const { r, g, b } = hexToRgb(cc.hex);
+        const fg = `rgb(${Math.round(r * 0.35)},${Math.round(g * 0.35)},${Math.round(b * 0.35)})`;
+        return { cls: '', style: `background:rgba(${r},${g},${b},0.18);color:${fg};border:1px solid rgba(${r},${g},${b},0.45);--accent:${cc.hex};` };
+      }
+      function colorDotAttrs(key) {
+        if (BUILTIN_COLORS.includes(key)) return { cls: 'dot-' + key, style: '' };
+        const cc = state.customColors.find(c => c.id === key);
+        return { cls: '', style: `background:${cc ? cc.hex : '#6D5CE7'};` };
+      }
+
+      // ==================== 4. SAFE LOCAL PERSISTENCE & AUDIO ====================
+      function saveLocal() {
+        try {
+          window.localStorage.setItem(LS_KEY, JSON.stringify({
+            lang: state.lang, userName: state.userName, cardStyle: state.cardStyle, cardShape: state.cardShape,
+            customColors: state.customColors, categories: state.categories, tasks: state.tasks,
+            notes: state.notes, reminders: state.reminders, goals: state.goals
+          }));
+        } catch (e) {}
+      }
+
+      function loadLocal() {
+        try {
+          const raw = window.localStorage.getItem(LS_KEY);
+          if (!raw) return false;
+          const d = JSON.parse(raw);
+          if (!d || typeof d !== 'object') return false;
+          if (d.lang === 'ar' || d.lang === 'en') state.lang = d.lang;
+          if (typeof d.userName === 'string') state.userName = d.userName;
+          if (d.cardStyle) state.cardStyle = d.cardStyle;
+          if (d.cardShape) state.cardShape = d.cardShape;
+          if (Array.isArray(d.customColors)) state.customColors = d.customColors;
+          if (Array.isArray(d.categories) && d.categories.length) state.categories = d.categories;
+          if (Array.isArray(d.tasks)) state.tasks = d.tasks;
+          if (Array.isArray(d.notes)) state.notes = d.notes;
+          if (Array.isArray(d.reminders)) state.reminders = d.reminders;
+          if (Array.isArray(d.goals)) state.goals = d.goals;
+          return true;
+        } catch (e) { return false; }
+      }
+
+      function seedStarterData() {
+        const td = todayStr();
+        const yest = addDays(td, -1);
+        const tom = addDays(td, 1);
+        state.tasks = [
+          {
+            id: 'tk-1', title: 'ملخص محاضرة قواعد البيانات — Database Systems', categoryId: 'cat-uni',
+            date: td, startTime: '08:00', endTime: '09:30', durationMin: 45, priority: 'high', recurrence: 'none',
+            completed: true, timeSpentSeconds: 2700, isDeferred: false,
+            subtasks: [{ id: 's1', text: 'مراجعة مخططات ER', done: true }, { id: 's2', text: 'حل تمارين Normalization', done: true }]
+          },
+          {
+            id: 'tk-2', title: 'كتابة الفصل الثاني لمشروع التخرج', categoryId: 'cat-grad',
+            date: td, startTime: '10:00', endTime: '12:00', durationMin: 60, priority: 'high', recurrence: 'none',
+            completed: false, timeSpentSeconds: 900, isDeferred: false,
+            subtasks: [{ id: 's3', text: 'مقارنة 3 بحوث حديثة', done: true }, { id: 's4', text: 'تنسيق المصادر IEEE', done: false }]
+          },
+          {
+            id: 'tk-3', title: 'تطبيق عملي SQL & Pandas لتحليل البيانات', categoryId: 'cat-data',
+            date: yest, startTime: '14:00', endTime: '15:30', durationMin: 45, priority: 'medium', recurrence: 'none',
+            completed: false, timeSpentSeconds: 0, isDeferred: false, subtasks: []
+          },
+          {
+            id: 'tk-4', title: 'قراءة مسائية وتخطيط الأسبوع', categoryId: 'cat-personal',
+            date: tom, startTime: '18:00', endTime: '19:00', durationMin: 30, priority: 'low', recurrence: 'weekly',
+            completed: false, timeSpentSeconds: 0, isDeferred: false, subtasks: []
+          }
+        ];
+        state.notes = [
+          {
+            id: 'nt-1', title: 'خطة مشروع التخرج', content: 'النقاط الأساسية المطلوبة قبل لقاء المشرف الأسبوع القادم.',
+            color: 'lavender', categoryId: 'cat-grad', pinned: true,
+            checklist: [{ id: 'c1', text: 'اعتماد هيكل البيانات', done: true }, { id: 'c2', text: 'تجهيز واجهة العرض', done: false }],
+            bullets: ['تصدير الرسوم البيانية بجودة عالية', 'مراجعة الإملاء قبل التسليم']
+          },
+          {
+            id: 'nt-2', title: 'ملاحظات تحليل البيانات (SQL)', content: 'دوال النافذة الأساسية في SQL للمراجعة السريعة.',
+            color: 'sky', categoryId: 'cat-data', pinned: false,
+            checklist: [], bullets: ['ROW_NUMBER() & RANK()', 'GROUP BY مع HAVING']
+          }
+        ];
+        state.goals = [
+          { id: 'gl-1', title: 'مناقشة مشروع التخرج 2027', categoryId: 'cat-grad', targetDate: '2027-05-15', progress: 35 },
+          { id: 'gl-2', title: 'إتمام مسار تحليل البيانات وبناء البورتفوليو', categoryId: 'cat-data', targetDate: '2027-02-20', progress: 50 }
+        ];
+        saveLocal();
+      }
+
+      function playChime() {
+        try {
+          const Ctx = window.AudioContext || window.webkitAudioContext;
+          if (!Ctx) return;
+          const ctx = new Ctx();
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(587.33, ctx.currentTime);
+          osc.frequency.exponentialRampToValueAtTime(880, ctx.currentTime + 0.25);
+          gain.gain.setValueAtTime(0.08, ctx.currentTime);
+          gain.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + 0.7);
+          osc.connect(gain); gain.connect(ctx.destination);
+          osc.start(); osc.stop(ctx.currentTime + 0.72);
+        } catch (e) {}
+      }
+
+      function showToast(msg) {
+        const stack = document.getElementById('toastStack');
+        if (!stack) return;
+        const el = document.createElement('div');
+        el.className = 'toast-item';
+        el.textContent = msg;
+        stack.appendChild(el);
+        setTimeout(() => { el.style.opacity = '0'; setTimeout(() => el.remove(), 250); }, 3200);
+      }
+
+      // ==================== 5. NON-BLOCKING BACKGROUND FIREBASE SYNC ====================
+      async function initFirebaseBackground() {
+        try {
+          let cfg = null;
+          try {
+            const saved = window.localStorage.getItem(LS_FB_KEY);
+            if (saved) cfg = JSON.parse(saved);
+          } catch (e) {}
+          if (!cfg && typeof __firebase_config !== 'undefined' && __firebase_config) {
+            cfg = typeof __firebase_config === 'string' ? JSON.parse(__firebase_config) : __firebase_config;
+          }
+          if (!cfg || !cfg.apiKey) return;
+
+          const [fbApp, fbAuth, fbStore] = await Promise.all([
+            import('https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js'),
+            import('https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js'),
+            import('https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js')
+          ]);
+          const app = fbApp.initializeApp(cfg);
+          const auth = fbAuth.getAuth(app);
+          const db = fbStore.getFirestore(app);
+          const appId = typeof __app_id !== 'undefined' ? __app_id : 'tasktrack-academic';
+
+          if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+            await fbAuth.signInWithCustomToken(auth, __initial_auth_token);
+          } else {
+            await fbAuth.signInAnonymously(auth);
+          }
+
+          fbAuth.onAuthStateChanged(auth, (user) => {
+            if (!user) return;
+            state.cloudConnected = true;
+            state.fbApi = { db, user, appId, doc: fbStore.doc, setDoc: fbStore.setDoc, deleteDoc: fbStore.deleteDoc, collection: fbStore.collection };
+            updateSyncBadges();
+            const docRef = fbStore.doc(db, 'artifacts', appId, 'users', user.uid, 'workspace', 'main');
+            fbStore.onSnapshot(docRef, (snap) => {
+              if (snap.exists()) {
+                const d = snap.data();
+                if (typeof d.userName === 'string') state.userName = d.userName;
+                if (Array.isArray(d.categories) && d.categories.length) state.categories = d.categories;
+                if (Array.isArray(d.tasks)) state.tasks = d.tasks;
+                if (Array.isArray(d.notes)) state.notes = d.notes;
+                if (Array.isArray(d.reminders)) state.reminders = d.reminders;
+                if (Array.isArray(d.goals)) state.goals = d.goals;
+                if (Array.isArray(d.customColors)) state.customColors = d.customColors;
+                if (d.cardStyle) state.cardStyle = d.cardStyle;
+                if (d.cardShape) state.cardShape = d.cardShape;
+                saveLocal();
+                renderAll();
+              } else {
+                syncToCloud();
+              }
+            }, () => {});
+          });
+        } catch (e) {
+          state.cloudConnected = false;
+          updateSyncBadges();
+        }
+      }
+
+      function syncToCloud() {
+        saveLocal();
+        if (!state.cloudConnected || !state.fbApi) return;
+        try {
+          const { db, user, appId, doc, setDoc } = state.fbApi;
+          const ref = doc(db, 'artifacts', appId, 'users', user.uid, 'workspace', 'main');
+          setDoc(ref, {
+            userName: state.userName, cardStyle: state.cardStyle, cardShape: state.cardShape,
+            customColors: state.customColors, categories: state.categories, tasks: state.tasks,
+            notes: state.notes, reminders: state.reminders, goals: state.goals, updatedAt: Date.now()
+          }, { merge: true }).catch(() => {});
+        } catch (e) {}
+      }
+
+      function updateSyncBadges() {
+        const dot = document.getElementById('syncDot');
+        const shortTxt = document.getElementById('syncStatusShort');
+        const setTxt = document.getElementById('settingsSyncText');
+        if (dot) dot.className = 'sync-dot ' + (state.cloudConnected ? '' : 'local');
+        const label = state.cloudConnected ? t('cloudSynced') : t('localReady');
+        if (shortTxt) shortTxt.textContent = label;
+        if (setTxt) setTxt.textContent = label;
+      }
+
+      // ==================== 6. AUTO-ROLLOVER & REMINDERS ====================
+      function runAutoRollover() {
+        const td = todayStr();
+        let count = 0;
+        state.tasks.forEach(tk => {
+          if (!tk.completed && tk.date < td) {
+            tk.originalDate = tk.originalDate || tk.date;
+            tk.date = td;
+            tk.isDeferred = true;
+            count++;
+          }
+        });
+        if (count > 0) {
+          syncToCloud();
+          if (state.rolloverDoneFor !== td) {
+            state.rolloverDoneFor = td;
+            showToast(`${t('rolloverToast')} (${count})`);
+          }
+        }
+      }
+
+      function checkReminders() {
+        const now = new Date();
+        const hm = String(now.getHours()).padStart(2, '0') + ':' + String(now.getMinutes()).padStart(2, '0');
+        const td = todayStr();
+        state.reminders.forEach(r => {
+          const key = r.id + '_' + td + '_' + hm;
+          if (r.enabled && r.time === hm && !state.firedReminders.has(key)) {
+            state.firedReminders.add(key);
+            playChime();
+            showToast(r.title);
+          }
+        });
+      }
+
+      // ==================== 7. LANGUAGE & APPEARANCE ====================
+      function applyAppearance() {
+        document.body.setAttribute('data-card-style', state.cardStyle);
+        document.body.setAttribute('data-card-shape', state.cardShape);
+        document.querySelectorAll('[data-cstyle]').forEach(b => b.classList.toggle('active', b.getAttribute('data-cstyle') === state.cardStyle));
+        document.querySelectorAll('[data-cshape]').forEach(b => b.classList.toggle('active', b.getAttribute('data-cshape') === state.cardShape));
+      }
+
+      function applyLanguage() {
+        document.documentElement.lang = state.lang;
+        document.documentElement.dir = state.lang === 'ar' ? 'rtl' : 'ltr';
+        document.getElementById('langBtnDesktop').textContent = state.lang === 'ar' ? 'EN' : 'AR';
+        document.getElementById('langBtnMobile').textContent = state.lang === 'ar' ? 'EN' : 'AR';
+        document.querySelectorAll('[data-i18n]').forEach(el => {
+          const k = el.getAttribute('data-i18n');
+          if (I18N[state.lang][k]) el.textContent = I18N[state.lang][k];
+        });
+        document.querySelectorAll('[data-i18n-placeholder]').forEach(el => {
+          const k = el.getAttribute('data-i18n-placeholder');
+          if (I18N[state.lang][k]) el.placeholder = I18N[state.lang][k];
+        });
+        updateGreeting();
+        updateSyncBadges();
+        renderAll();
+      }
+
+      function updateGreeting() {
+        const name = state.userName.trim() || t('greetFallback');
+        const full = t('greetPrefix') + name;
+        document.getElementById('desktopGreeting').textContent = full;
+        document.getElementById('mobileGreeting').textContent = full;
+        document.getElementById('sidebarUserName').textContent = name;
+        document.getElementById('sidebarAvatar').textContent = state.userName.trim() ? state.userName.trim().charAt(0).toUpperCase() : 'S';
+        document.getElementById('settingsNameInput').value = state.userName;
+      }
+
+      // ==================== 8. NAVIGATION ====================
+      window.toggleLanguage = function () {
+        state.lang = state.lang === 'ar' ? 'en' : 'ar';
+        applyLanguage();
+        syncToCloud();
+      };
+
+      window.switchTab = function (tab) {
+        state.tab = tab;
+        document.querySelectorAll('.view-section').forEach(v => v.classList.add('hidden'));
+        const el = document.getElementById('view-' + tab);
+        if (el) el.classList.remove('hidden');
+
+        const isCal = tab === 'calendar';
+        document.getElementById('dateNavGroup').classList.toggle('hidden', !isCal);
+        document.getElementById('calViewSwitcher').classList.toggle('hidden', !isCal);
+        document.getElementById('categoryFilterBar').classList.toggle('hidden', !(isCal || tab === 'dashboard'));
+
+        document.querySelectorAll('.nav-btn').forEach(b => b.classList.toggle('active', b.getAttribute('data-nav') === tab));
+        document.querySelectorAll('.mnav-btn').forEach(b => b.classList.toggle('active', b.getAttribute('data-mnav') === tab));
+
+        updateFloatingTimer();
+        renderActiveView();
+      };
+
+      window.renderActiveView = function () {
+        if (state.tab === 'dashboard') renderDashboard();
+        else if (state.tab === 'calendar') renderCalendar();
+        else if (state.tab === 'goals') renderGoals();
+        else if (state.tab === 'timer') renderTimerPicker();
+        else if (state.tab === 'deferred') renderDeferredView();
+        else if (state.tab === 'notes') renderNotes();
+        else if (state.tab === 'settings') renderSettings();
+      };
+
+      // ==================== 9. FILTERS & SIDEBAR STATS ====================
+      function renderFilterBar() {
+        const bar = document.getElementById('categoryFilterBar');
+        bar.innerHTML = `<button class="pill-chip ${state.categoryFilter === 'all' ? 'active' : ''}" onclick="setCategoryFilter('all')">${t('all')}</button>` +
+          state.categories.map(c => {
+            const dot = colorDotAttrs(c.color);
+            return `<button class="pill-chip ${state.categoryFilter === c.id ? 'active' : ''}" onclick="setCategoryFilter('${c.id}')"><span class="dot ${dot.cls}" style="${dot.style}"></span>${esc(catName(c))}</button>`;
+          }).join('');
+      }
+      window.setCategoryFilter = function (id) { state.categoryFilter = id; renderFilterBar(); renderActiveView(); };
+
+      function getFilteredTasks() {
+        const q = (document.getElementById('globalSearch')?.value || '').trim().toLowerCase();
+        return state.tasks.filter(tk => {
+          if (state.categoryFilter !== 'all' && tk.categoryId !== state.categoryFilter) return false;
+          if (q && !tk.title.toLowerCase().includes(q)) return false;
+          return true;
+        });
+      }
+
+      function updateSidebarStats() {
+        const td = todayStr();
+        const todayTasks = state.tasks.filter(x => x.date === td);
+        const done = todayTasks.filter(x => x.completed).length;
+        const pct = todayTasks.length ? Math.round((done / todayTasks.length) * 100) : 0;
+        const mins = Math.floor(todayTasks.reduce((a, x) => a + (x.timeSpentSeconds || 0), 0) / 60);
+
+        document.getElementById('badgeTodayNav').textContent = todayTasks.length;
+        document.getElementById('sidebarProgressPct').textContent = pct + '%';
+        document.getElementById('sidebarProgressRatio').textContent = done + '/' + todayTasks.length;
+        document.getElementById('sidebarProgressBar').style.width = pct + '%';
+        document.getElementById('sidebarStudyTime').textContent = mins + 'm';
+        document.getElementById('mobileProgressPct').textContent = pct + '%';
+        document.getElementById('mobileProgressBar').style.width = pct + '%';
+
+        const defCount = state.tasks.filter(x => x.isDeferred && !x.completed).length;
+        const defEl = document.getElementById('badgeDeferredNav');
+        defEl.textContent = defCount;
+        defEl.classList.toggle('hidden', defCount === 0);
+        document.getElementById('badgeNotesNav').textContent = state.notes.length;
+        document.getElementById('badgeGoalsNav').textContent = state.goals.length;
+      }
+
+      window.shiftMiniCal = function (dir) { state.miniCalDate = addMonths(state.miniCalDate, dir); renderMiniCalendar(); };
+      function renderMiniCalendar() {
+        const d = parseDate(state.miniCalDate);
+        const y = d.getFullYear(), m = d.getMonth();
+        const first = new Date(y, m, 1).getDay();
+        const total = new Date(y, m + 1, 0).getDate();
+        const td = todayStr();
+
+        document.getElementById('miniCalLabel').textContent = `${t('months')[m]} ${y}`;
+        document.getElementById('miniCalWeekdays').innerHTML = t('weekdaysShort').map(w => `<div class="mini-wd">${w.slice(0, 2)}</div>`).join('');
+
+        let html = '';
+        for (let i = 0; i < first; i++) html += '<div></div>';
+        for (let day = 1; day <= total; day++) {
+          const ds = `${y}-${String(m + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+          const cls = ds === state.selectedDate ? 'selected' : ds === td ? 'today' : isPast(ds) ? 'past' : '';
+          const has = state.tasks.some(x => x.date === ds);
+          html += `<button class="mini-day ${cls}" onclick="jumpToDay('${ds}')">${day}${has && ds !== state.selectedDate ? '<span class="has-dot"></span>' : ''}</button>`;
+        }
+        document.getElementById('miniCalGrid').innerHTML = html;
+      }
+
+      // ==================== 10. TASK CARD BUILDER ====================
+      function buildTaskCard(tk) {
+        const cat = getCat(tk.categoryId);
+        const col = colorCardAttrs(cat.color);
+        const dot = colorDotAttrs(cat.color);
+        const locked = isPast(tk.date);
+        const subDone = (tk.subtasks || []).filter(s => s.done).length;
+        const subTotal = (tk.subtasks || []).length;
+        const isTiming = state.timer.running && state.timer.taskId === tk.id;
+
+        return `
+          <div class="task-card ${col.cls} ${tk.completed ? 'done' : ''}" style="${col.style}">
+            <div class="task-top">
+              <div class="task-left">
+                <button class="check-btn ${tk.completed ? 'checked' : ''}" ${locked ? 'disabled' : ''} onclick="toggleTaskComplete('${tk.id}')">
+                  ${tk.completed ? '✓' : ''}
+                </button>
+                <div style="min-width:0;flex:1">
+                  <div class="task-cat-row"><span class="dot ${dot.cls}" style="${dot.style}"></span><span>${esc(catName(cat))}</span></div>
+                  <div class="task-title ${tk.completed ? 'done-text' : ''} ${locked ? '' : 'clickable'}" onclick="${locked ? '' : `openTaskModal('${tk.id}')`}">${esc(tk.title)}</div>
+                  <div class="task-meta tabular">
+                    <span>${tk.startTime || '09:00'}${tk.endTime ? ' - ' + tk.endTime : ''}</span>
+                    ${subTotal > 0 ? `<span class="meta-badge">${subDone}/${subTotal}</span>` : ''}
+                    ${tk.isDeferred && tk.originalDate ? `<span class="meta-badge">${t('deferredFrom')} ${tk.originalDate}</span>` : ''}
+                  </div>
+                </div>
+              </div>
+              ${!locked
+                ? `<button class="play-btn ${isTiming ? 'active' : ''}" onclick="startTaskTimer('${tk.id}')" title="Focus Timer">${isTiming ? '❚❚' : '▶'}</button>`
+                : `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" style="opacity:0.55"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>`
+              }
+            </div>
+          </div>
+        `;
+      }
+
+      // ==================== 11. DASHBOARD & CALENDAR VIEWS ====================
+      function renderDashboard() {
+        const td = todayStr();
+        const todayAll = state.tasks.filter(x => x.date === td);
+        const done = todayAll.filter(x => x.completed).length;
+        const def = state.tasks.filter(x => x.isDeferred && !x.completed).length;
+        const studyM = Math.floor(state.tasks.reduce((a, x) => a + (x.timeSpentSeconds || 0), 0) / 60);
+
+        const stats = [
+          { l: t('statToday'), v: todayAll.length },
+          { l: t('statDone'), v: done + '/' + todayAll.length },
+          { l: t('statStudy'), v: studyM + 'm' },
+          { l: t('statDef'), v: def }
+        ];
+        document.getElementById('dashboardStats').innerHTML = stats.map(s => `
+          <div class="panel"><div style="font-size:12px;color:var(--muted);font-weight:600">${s.l}</div><div class="tabular" style="font-size:26px;font-weight:300;margin-top:4px">${s.v}</div></div>
+        `).join('');
+
+        const fToday = getFilteredTasks().filter(x => x.date === td).sort((a, b) => (a.startTime || '').localeCompare(b.startTime || ''));
+        document.getElementById('dashboardTodayList').innerHTML = fToday.length ? fToday.map(buildTaskCard).join('') : `<div class="empty-state">${t('noTasksDay')}</div>`;
+
+        document.getElementById('dashboardCatBreakdown').innerHTML = state.categories.map(c => {
+          const all = state.tasks.filter(x => x.categoryId === c.id);
+          const d = all.filter(x => x.completed).length;
+          const pct = all.length ? Math.round((d / all.length) * 100) : 0;
+          const dot = colorDotAttrs(c.color);
+          return `
+            <div>
+              <div class="row-between" style="font-size:12.5px;margin-bottom:5px">
+                <span class="row-gap" style="gap:6px;font-weight:600"><span class="dot ${dot.cls}" style="${dot.style}"></span>${esc(catName(c))}</span>
+                <span class="tabular" style="color:var(--muted)">${d}/${all.length}</span>
+              </div>
+              <div class="prog-track" style="background:var(--milky-tile)"><div class="prog-fill ${dot.cls}" style="width:${pct}%;${dot.style}"></div></div>
+            </div>
+          `;
+        }).join('');
+      }
+
+      window.setCalendarView = function (v) { state.calView = v; renderCalendar(); };
+      window.goToToday = function () { state.selectedDate = todayStr(); state.miniCalDate = state.selectedDate; renderMiniCalendar(); renderCalendar(); };
+      window.navigateDate = function (dir) {
+        if (state.calView === 'day') state.selectedDate = addDays(state.selectedDate, dir);
+        else if (state.calView === 'week') state.selectedDate = addDays(state.selectedDate, dir * 7);
+        else if (state.calView === 'month') state.selectedDate = addMonths(state.selectedDate, dir);
+        else state.selectedDate = addMonths(state.selectedDate, dir * 12);
+        state.miniCalDate = state.selectedDate;
+        renderMiniCalendar(); renderCalendar();
+      };
+      window.jumpToDay = function (ds) { state.selectedDate = ds; state.calView = 'day'; renderMiniCalendar(); renderCalendar(); };
+      window.selectCalendarYear = function (yr) {
+        const cur = parseDate(state.selectedDate);
+        state.selectedDate = `${yr}-${String(cur.getMonth() + 1).padStart(2, '0')}-01`;
+        state.miniCalDate = state.selectedDate;
+        renderMiniCalendar(); renderCalendar();
+      };
+      window.openMonthFromYear = function (y, m) {
+        state.selectedDate = `${y}-${String(m + 1).padStart(2, '0')}-01`;
+        state.calView = 'month';
+        renderCalendar();
+      };
+
+      function renderCalendar() {
+        document.querySelectorAll('[data-cview]').forEach(b => b.classList.toggle('active', b.getAttribute('data-cview') === state.calView));
+        document.getElementById('pastDateBanner').classList.toggle('hidden', !(state.calView === 'day' && isPast(state.selectedDate)));
+
+        const host = document.getElementById('calendarContainer');
+        const tasks = getFilteredTasks();
+        if (state.calView === 'day') renderDayView(host, tasks);
+        else if (state.calView === 'week') renderWeekView(host, tasks);
+        else if (state.calView === 'month') renderMonthView(host, tasks);
+        else renderYearView(host, tasks);
+      }
+
+      function renderWeekView(host, tasks) {
+        const start = startOfWeek(state.selectedDate);
+        const td = todayStr();
+        const days = Array.from({ length: 7 }, (_, i) => addDays(start, i));
+
+        host.innerHTML = `
+          <div class="week-scroll">
+            <div class="week-inner">
+              <div class="week-headers">
+                ${days.map(ds => {
+                  const d = parseDate(ds);
+                  const dTasks = tasks.filter(x => x.date === ds);
+                  const done = dTasks.filter(x => x.completed).length;
+                  const isT = ds === td, past = isPast(ds);
+                  return `
+                    <div class="week-day-head ${isT ? 'today' : ''} ${past ? 'past' : ''}" onclick="jumpToDay('${ds}')">
+                      <div>
+                        <div style="font-size:11px;opacity:0.75;font-weight:600">${t('weekdaysShort')[d.getDay()]}</div>
+                        <div class="tabular" style="font-size:10.5px;margin-top:6px;font-weight:700;color:${isT ? '#34D399' : 'var(--muted)'}">${done}/${dTasks.length} ${t('tasksDone')}</div>
+                      </div>
+                      <span class="tabular" style="font-size:20px;font-weight:700">${d.getDate()}</span>
+                    </div>
+                  `;
+                }).join('')}
+              </div>
+              <div class="week-cols">
+                ${days.map(ds => {
+                  const dTasks = tasks.filter(x => x.date === ds).sort((a, b) => (a.startTime || '').localeCompare(b.startTime || ''));
+                  return `<div class="week-col ${ds === td ? 'today' : ''}">${dTasks.map(buildTaskCard).join('')}</div>`;
+                }).join('')}
+              </div>
+            </div>
+          </div>
+        `;
+      }
+
+      function renderDayView(host, tasks) {
+        const ds = state.selectedDate;
+        const d = parseDate(ds);
+        const dTasks = tasks.filter(x => x.date === ds).sort((a, b) => (a.startTime || '').localeCompare(b.startTime || ''));
+        const locked = isPast(ds);
+        const done = dTasks.filter(x => x.completed).length;
+        const pct = dTasks.length ? Math.round((done / dTasks.length) * 100) : 0;
+
+        host.innerHTML = `
+          <div class="grid-2">
+            <div class="panel">
+              <div class="row-between" style="padding-bottom:12px;margin-bottom:12px;border-bottom:1px solid var(--milky-border)">
+                <h2 class="tabular" style="margin:0;font-size:16px">${t('weekdays')[d.getDay()]}, ${d.getDate()} ${t('months')[d.getMonth()]} ${d.getFullYear()}</h2>
+                ${!locked ? `<button class="btn-primary" onclick="openTaskModal(null,'${ds}')">+ ${t('addTask')}</button>` : `<span style="font-size:11.5px;color:var(--muted)">${t('readOnly')}</span>`}
+              </div>
+              <div class="stack-sm">${dTasks.length ? dTasks.map(buildTaskCard).join('') : `<div class="empty-state">${t('noTasksDay')}</div>`}</div>
+            </div>
+            <div class="panel">
+              <h3 style="margin:0 0 8px;font-size:14px">${t('progressTitle')}</h3>
+              <div class="tabular" style="font-size:34px;font-weight:300">${pct}%</div>
+              <div class="tabular" style="font-size:12px;color:var(--muted);margin-top:4px">${done} / ${dTasks.length} ${t('tasksDone')}</div>
+            </div>
+          </div>
+        `;
+      }
+
+      function renderMonthView(host, tasks) {
+        const d = parseDate(state.selectedDate);
+        const y = d.getFullYear(), m = d.getMonth();
+        const first = new Date(y, m, 1).getDay();
+        const total = new Date(y, m + 1, 0).getDate();
+        const td = todayStr();
+
+        let cells = '';
+        for (let i = 0; i < first; i++) cells += `<div class="month-cell" style="background:var(--milky-tile);opacity:0.4;cursor:default"></div>`;
+        for (let day = 1; day <= total; day++) {
+          const ds = `${y}-${String(m + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+          const dTasks = tasks.filter(x => x.date === ds);
+          cells += `
+            <div class="month-cell ${ds === td ? 'today' : ''} ${isPast(ds) ? 'past' : ''}" onclick="jumpToDay('${ds}')">
+              <div class="tabular" style="font-size:12px;font-weight:700">${day}</div>
+              <div>
+                ${dTasks.slice(0, 2).map(tk => {
+                  const col = colorCardAttrs(getCat(tk.categoryId).color);
+                  return `<div class="month-chip ${col.cls}" style="${col.style}">${esc(tk.title)}</div>`;
+                }).join('')}
+                ${dTasks.length > 2 ? `<div style="font-size:10px;opacity:0.75;margin-top:2px">+${dTasks.length - 2}</div>` : ''}
+              </div>
+            </div>
+          `;
+        }
+        host.innerHTML = `
+          <div class="panel">
+            <div class="tabular" style="font-size:15px;font-weight:700;margin-bottom:12px">${t('months')[m]} ${y}</div>
+            <div class="month-grid" style="margin-bottom:6px;text-align:center;font-size:11px;color:var(--muted);font-weight:600">
+              ${t('weekdaysShort').map(w => `<div>${w}</div>`).join('')}
+            </div>
+            <div class="month-grid">${cells}</div>
+          </div>
+        `;
+      }
+
+      function renderYearView(host, tasks) {
+        const y = parseDate(state.selectedDate).getFullYear();
+        let cards = '';
+        for (let m = 0; m < 12; m++) {
+          const pref = `${y}-${String(m + 1).padStart(2, '0')}`;
+          const mTasks = tasks.filter(x => x.date.startsWith(pref));
+          const mGoals = state.goals.filter(g => (g.targetDate || '').startsWith(pref));
+          const done = mTasks.filter(x => x.completed).length;
+          const pct = mTasks.length ? Math.round((done / mTasks.length) * 100) : 0;
+          cards += `
+            <div class="panel" style="cursor:pointer" onclick="openMonthFromYear(${y},${m})">
+              <div class="row-between" style="margin-bottom:8px">
+                <strong style="font-size:13.5px">${t('months')[m]}</strong>
+                <span class="tabular" style="font-size:12px;font-weight:700;color:var(--primary)">${pct}%</span>
+              </div>
+              <div class="prog-track" style="background:var(--milky-tile);margin-bottom:8px"><div class="prog-fill" style="width:${pct}%"></div></div>
+              <div class="row-between tabular" style="font-size:11px;color:var(--muted)">
+                <span>${done}/${mTasks.length} ${t('tasksDone')}</span>
+                ${mGoals.length ? `<span style="color:var(--primary);font-weight:700">${mGoals.length} ${t('mGoals')}</span>` : ''}
+              </div>
+            </div>
+          `;
+        }
+        host.innerHTML = `
+          <div class="row-between" style="margin-bottom:14px">
+            <h2 class="tabular" style="margin:0;font-size:18px">${y}</h2>
+            <div class="seg-group">
+              ${[2026, 2027, 2028].map(yr => `<button class="seg-btn tabular ${yr === y ? 'active' : ''}" onclick="selectCalendarYear(${yr})">${yr}</button>`).join('')}
+            </div>
+          </div>
+          <div class="grid-4">${cards}</div>
+        `;
+      }
+
+      // ==================== 12. GOALS & EXAMS ====================
+      function renderGoals() {
+        const td = todayStr();
+        const sorted = [...state.goals].sort((a, b) => (a.targetDate || '').localeCompare(b.targetDate || ''));
+        document.getElementById('goalsGrid').innerHTML = sorted.length ? sorted.map(g => {
+          const cat = getCat(g.categoryId);
+          const col = colorCardAttrs(cat.color);
+          const dot = colorDotAttrs(cat.color);
+          const diff = Math.ceil((parseDate(g.targetDate) - parseDate(td)) / 86400000);
+          return `
+            <div class="goal-card task-card ${col.cls}" style="${col.style};display:flex;flex-direction:column;justify-content:space-between;gap:10px">
+              <div>
+                <div class="row-between" style="margin-bottom:6px">
+                  <span class="row-gap" style="gap:5px;font-size:11px;font-weight:700;opacity:0.85"><span class="dot ${dot.cls}" style="${dot.style}"></span>${esc(catName(cat))}</span>
+                  <span class="meta-badge tabular">${diff >= 0 ? diff + ' ' + t('daysLeft') : t('passedLabel')}</span>
+                </div>
+                <div class="task-title clickable" onclick="openGoalModal('${g.id}')">${esc(g.title)}</div>
+                <div class="tabular" style="font-size:11px;opacity:0.75;margin-top:4px">${g.targetDate}</div>
+              </div>
+              <div>
+                <div class="row-between tabular" style="font-size:11px;font-weight:700;margin-bottom:4px"><span>${t('progressTitle')}</span><span>${g.progress || 0}%</span></div>
+                <div class="prog-track" style="background:rgba(255,255,255,0.65)"><div class="prog-fill ${dot.cls}" style="width:${g.progress || 0}%;${dot.style}"></div></div>
+              </div>
+            </div>
+          `;
+        }).join('') : `<div class="panel empty-state" style="grid-column:1/-1">${t('noGoals')}</div>`;
+      }
+
+      window.openGoalModal = function (id) {
+        document.getElementById('goalDatePickerBox').classList.add('hidden');
+        const g = id ? state.goals.find(x => x.id === id) : null;
+        document.getElementById('goalModalTitle').textContent = g ? t('editGoal') : t('addGoal');
+        document.getElementById('goalIdInput').value = g ? g.id : '';
+        document.getElementById('goalTitleInput').value = g ? g.title : '';
+        document.getElementById('goalDateInput').value = g ? g.targetDate : '2027-01-15';
+        document.getElementById('goalProgressInput').value = g ? (g.progress || 0) : 0;
+        document.getElementById('goalProgressVal').textContent = (g ? (g.progress || 0) : 0) + '%';
+        state.draftGoalCatId = g ? g.categoryId : (state.categories[0]?.id || 'cat-grad');
+        state.inlinePickerMonth.goal = document.getElementById('goalDateInput').value;
+        document.getElementById('btnDeleteGoal').classList.toggle('hidden', !g);
+        updateDateDisplay('goal');
+        renderGoalCatSelector();
+        document.getElementById('goalModal').classList.remove('hidden');
+      };
+      window.closeGoalModal = function () { document.getElementById('goalModal').classList.add('hidden'); };
+      function renderGoalCatSelector() {
+        document.getElementById('goalCatSelector').innerHTML = state.categories.map(c => {
+          const col = colorCardAttrs(c.color), dot = colorDotAttrs(c.color);
+          return `<button type="button" class="choice-pill ${col.cls} ${c.id === state.draftGoalCatId ? 'cat-active' : ''}" style="${col.style}" onclick="pickGoalCat('${c.id}')"><span class="dot ${dot.cls}" style="${dot.style}"></span>${esc(catName(c))}</button>`;
+        }).join('');
+      }
+      window.pickGoalCat = function (id) { state.draftGoalCatId = id; renderGoalCatSelector(); };
+      window.saveGoalForm = function (e) {
+        e.preventDefault();
+        const id = document.getElementById('goalIdInput').value || ('gl-' + Date.now());
+        const item = {
+          id, title: document.getElementById('goalTitleInput').value.trim(),
+          categoryId: state.draftGoalCatId,
+          targetDate: document.getElementById('goalDateInput').value || '2027-01-15',
+          progress: Number(document.getElementById('goalProgressInput').value) || 0
+        };
+        const idx = state.goals.findIndex(x => x.id === id);
+        if (idx >= 0) state.goals[idx] = item; else state.goals.push(item);
+        syncToCloud(); closeGoalModal(); renderAll();
+      };
+      window.deleteModalGoal = function () {
+        const id = document.getElementById('goalIdInput').value;
+        state.goals = state.goals.filter(x => x.id !== id);
+        syncToCloud(); closeGoalModal(); renderAll();
+      };
+
+      // ==================== 13. IN-APP DATE & TIME PICKERS ====================
+      function updateDateDisplay(target) {
+        const val = document.getElementById(target === 'task' ? 'taskDateInput' : 'goalDateInput').value || todayStr();
+        const d = parseDate(val);
+        document.getElementById(target === 'task' ? 'taskDateDisplay' : 'goalDateDisplay').textContent =
+          `${t('weekdays')[d.getDay()]}, ${d.getDate()} ${t('months')[d.getMonth()]} ${d.getFullYear()}`;
+      }
+      window.toggleInAppDatePicker = function (target) {
+        const box = document.getElementById(target === 'task' ? 'taskDatePickerBox' : 'goalDatePickerBox');
+        box.classList.toggle('hidden');
+        if (!box.classList.contains('hidden')) renderInAppCalendar(target);
+      };
+      window.quickPickDate = function (target, offset) {
+        const ds = addDays(todayStr(), offset);
+        document.getElementById(target === 'task' ? 'taskDateInput' : 'goalDateInput').value = ds;
+        state.inlinePickerMonth[target] = ds;
+        updateDateDisplay(target); renderInAppCalendar(target);
+      };
+      window.quickPickYear = function (target, yr) {
+        const ds = yr + '-01-15';
+        document.getElementById(target === 'task' ? 'taskDateInput' : 'goalDateInput').value = ds;
+        state.inlinePickerMonth[target] = ds;
+        updateDateDisplay(target); renderInAppCalendar(target);
+      };
+      window.shiftInlinePicker = function (target, dir) {
+        state.inlinePickerMonth[target] = addMonths(state.inlinePickerMonth[target], dir);
+        renderInAppCalendar(target);
+      };
+      window.pickInlineDate = function (target, ds) {
+        if (target === 'task' && isPast(ds)) { showToast(t('pastLockedToast')); return; }
+        document.getElementById(target === 'task' ? 'taskDateInput' : 'goalDateInput').value = ds;
+        updateDateDisplay(target);
+        document.getElementById(target === 'task' ? 'taskDatePickerBox' : 'goalDatePickerBox').classList.add('hidden');
+      };
+      function renderInAppCalendar(target) {
+        const host = document.getElementById(target === 'task' ? 'taskInlineCalRender' : 'goalInlineCalRender');
+        const sel = document.getElementById(target === 'task' ? 'taskDateInput' : 'goalDateInput').value || todayStr();
+        const ref = parseDate(state.inlinePickerMonth[target] || sel);
+        const y = ref.getFullYear(), m = ref.getMonth();
+        const first = new Date(y, m, 1).getDay();
+        const total = new Date(y, m + 1, 0).getDate();
+        let cells = '';
+        for (let i = 0; i < first; i++) cells += '<div></div>';
+        for (let day = 1; day <= total; day++) {
+          const ds = `${y}-${String(m + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+          const dis = target === 'task' && isPast(ds);
+          cells += `<button type="button" class="cal-day-btn tabular ${ds === sel ? 'selected' : ''}" ${dis ? 'disabled' : ''} onclick="pickInlineDate('${target}','${ds}')">${day}</button>`;
+        }
+        host.innerHTML = `
+          <div class="row-between" style="margin-bottom:8px">
+            <button type="button" class="btn-ghost" style="padding:3px 9px" onclick="shiftInlinePicker('${target}',-1)">‹</button>
+            <strong class="tabular" style="font-size:12.5px">${t('months')[m]} ${y}</strong>
+            <button type="button" class="btn-ghost" style="padding:3px 9px" onclick="shiftInlinePicker('${target}',1)">›</button>
+          </div>
+          <div class="mini-grid">${t('weekdaysShort').map(w => `<div class="mini-wd">${w.slice(0,2)}</div>`).join('')}${cells}</div>
+        `;
+      }
+
+      window.cycleTaskTime = function (which) {
+        const cur = which === 'start' ? state.draftStartTime : state.draftEndTime;
+        const idx = (TIME_SLOTS.indexOf(cur) + 1) % TIME_SLOTS.length;
+        const next = TIME_SLOTS[idx];
+        if (which === 'start') { state.draftStartTime = next; document.getElementById('taskStartBtn').textContent = next; }
+        else { state.draftEndTime = next; document.getElementById('taskEndBtn').textContent = next; }
+      };
+      window.cycleReminderTime = function () {
+        const idx = (TIME_SLOTS.indexOf(state.draftRemTime) + 1) % TIME_SLOTS.length;
+        state.draftRemTime = TIME_SLOTS[idx];
+        document.getElementById('remTimeBtn').textContent = state.draftRemTime;
+      };
+
+      // ==================== 14. TASK MODAL & CRUD ====================
+      window.toggleInlineCatBox = function () {
+        const box = document.getElementById('inlineCatBox');
+        box.classList.toggle('hidden');
+        if (!box.classList.contains('hidden')) {
+          document.getElementById('inlineCatSwatches').innerHTML = getAllColors().map(k => {
+            const dot = colorDotAttrs(k);
+            return `<button type="button" class="swatch-btn ${dot.cls} ${state.draftInlineCatColor === k ? 'active' : ''}" style="${dot.style}" onclick="pickInlineCatColor('${k}')"></button>`;
+          }).join('');
+        }
+      };
+      window.pickInlineCatColor = function (k) { state.draftInlineCatColor = k; toggleInlineCatBox(); toggleInlineCatBox(); };
+      window.saveInlineCategory = function () {
+        const inp = document.getElementById('inlineCatName');
+        const name = inp.value.trim();
+        if (!name) return;
+        const c = { id: 'cat-' + Date.now(), customName: name, nameAr: name, nameEn: name, color: state.draftInlineCatColor };
+        state.categories.push(c);
+        state.draftCatId = c.id;
+        inp.value = '';
+        document.getElementById('inlineCatBox').classList.add('hidden');
+        syncToCloud(); renderModalCategories(); renderFilterBar();
+      };
+
+      function renderModalCategories() {
+        document.getElementById('modalCategorySelector').innerHTML = state.categories.map(c => {
+          const col = colorCardAttrs(c.color), dot = colorDotAttrs(c.color);
+          return `<button type="button" class="choice-pill ${col.cls} ${c.id === state.draftCatId ? 'cat-active' : ''}" style="${col.style}" onclick="selectDraftCat('${c.id}')"><span class="dot ${dot.cls}" style="${dot.style}"></span>${esc(catName(c))}</button>`;
+        }).join('');
+      }
+      window.selectDraftCat = function (id) { state.draftCatId = id; renderModalCategories(); };
+
+      function renderTaskOptionPills() {
+        const prios = [['low', t('prioLow')], ['medium', t('prioMedium')], ['high', t('prioHigh')]];
+        document.getElementById('modalPriorityPills').innerHTML = prios.map(([k, l]) =>
+          `<button type="button" class="choice-pill ${state.draftPriority === k ? 'active' : ''}" onclick="pickDraftPriority('${k}')">${l}</button>`
+        ).join('');
+        const recs = [['none', t('recNone')], ['daily', t('recDaily')], ['weekly', t('recWeekly')], ['monthly', t('recMonthly')]];
+        document.getElementById('modalRecurrencePills').innerHTML = recs.map(([k, l]) =>
+          `<button type="button" class="choice-pill ${state.draftRecurrence === k ? 'active' : ''}" onclick="pickDraftRecurrence('${k}')">${l}</button>`
+        ).join('');
+      }
+      window.pickDraftPriority = function (p) { state.draftPriority = p; renderTaskOptionPills(); };
+      window.pickDraftRecurrence = function (r) { state.draftRecurrence = r; renderTaskOptionPills(); };
+
+      window.openTaskModal = function (id, presetDate) {
+        document.getElementById('taskDatePickerBox').classList.add('hidden');
+        document.getElementById('inlineCatBox').classList.add('hidden');
+        const tk = id ? state.tasks.find(x => x.id === id) : null;
+        if (tk && isPast(tk.date)) { showToast(t('pastLockedToast')); return; }
+
+        document.getElementById('taskModalTitle').textContent = tk ? t('editTask') : t('addTask');
+        document.getElementById('taskIdInput').value = tk ? tk.id : '';
+        document.getElementById('taskTitleInput').value = tk ? tk.title : '';
+        const initDate = tk ? tk.date : ((presetDate && !isPast(presetDate)) ? presetDate : todayStr());
+        document.getElementById('taskDateInput').value = initDate;
+        state.inlinePickerMonth.task = initDate;
+        state.draftStartTime = tk ? (tk.startTime || '09:00') : '09:00';
+        state.draftEndTime = tk ? (tk.endTime || '10:30') : '10:30';
+        document.getElementById('taskStartBtn').textContent = state.draftStartTime;
+        document.getElementById('taskEndBtn').textContent = state.draftEndTime;
+        document.getElementById('taskDurationInput').value = tk ? (tk.durationMin || 45) : 45;
+        state.draftPriority = tk ? (tk.priority || 'medium') : 'medium';
+        state.draftRecurrence = tk ? (tk.recurrence || 'none') : 'none';
+        state.draftCatId = tk ? tk.categoryId : (state.categories[0]?.id || 'cat-uni');
+        state.draftSubtasks = tk ? JSON.parse(JSON.stringify(tk.subtasks || [])) : [];
+        document.getElementById('btnDeleteTask').classList.toggle('hidden', !tk);
+
+        updateDateDisplay('task'); renderModalCategories(); renderTaskOptionPills(); renderSubtasksDraft();
+        document.getElementById('taskModal').classList.remove('hidden');
+      };
+      window.closeTaskModal = function () { document.getElementById('taskModal').classList.add('hidden'); };
+
+      window.addSubtaskDraft = function () {
+        const inp = document.getElementById('subtaskDraftInput');
+        if (!inp.value.trim()) return;
+        state.draftSubtasks.push({ id: 'sub-' + Date.now(), text: inp.value.trim(), done: false });
+        inp.value = ''; renderSubtasksDraft();
+      };
+      window.toggleSubtaskDraft = function (id) {
+        const s = state.draftSubtasks.find(x => x.id === id);
+        if (s) s.done = !s.done;
+        renderSubtasksDraft();
+      };
+      window.removeSubtaskDraft = function (id) {
+        state.draftSubtasks = state.draftSubtasks.filter(x => x.id !== id);
+        renderSubtasksDraft();
+      };
+      function renderSubtasksDraft() {
+        document.getElementById('modalSubtasksList').innerHTML = state.draftSubtasks.map(s => `
+          <div class="row-between" style="background:#FFF;padding:6px 10px;border-radius:9px;border:1px solid var(--milky-border);font-size:12px">
+            <label class="row-gap" style="cursor:pointer"><input type="checkbox" ${s.done ? 'checked' : ''} onchange="toggleSubtaskDraft('${s.id}')" /><span style="${s.done ? 'text-decoration:line-through;color:var(--muted)' : ''}">${esc(s.text)}</span></label>
+            <button type="button" onclick="removeSubtaskDraft('${s.id}')" style="color:var(--muted)">×</button>
+          </div>
+        `).join('');
+      }
+
+      window.saveTaskForm = function (e) {
+        e.preventDefault();
+        const ds = document.getElementById('taskDateInput').value || todayStr();
+        if (isPast(ds)) { showToast(t('pastLockedToast')); return; }
+        const id = document.getElementById('taskIdInput').value || ('tk-' + Date.now());
+        const prev = state.tasks.find(x => x.id === id);
+        const item = {
+          id, title: document.getElementById('taskTitleInput').value.trim(),
+          categoryId: state.draftCatId, date: ds,
+          startTime: state.draftStartTime, endTime: state.draftEndTime,
+          durationMin: Number(document.getElementById('taskDurationInput').value) || 45,
+          priority: state.draftPriority, recurrence: state.draftRecurrence,
+          subtasks: state.draftSubtasks,
+          completed: prev ? prev.completed : false,
+          timeSpentSeconds: prev ? (prev.timeSpentSeconds || 0) : 0,
+          isDeferred: prev ? !!prev.isDeferred : false,
+          originalDate: prev ? (prev.originalDate || null) : null
+        };
+        const idx = state.tasks.findIndex(x => x.id === id);
+        if (idx >= 0) state.tasks[idx] = item; else state.tasks.push(item);
+        syncToCloud(); closeTaskModal(); renderAll();
+      };
+
+      window.deleteModalTask = function () {
+        const id = document.getElementById('taskIdInput').value;
+        state.tasks = state.tasks.filter(x => x.id !== id);
+        syncToCloud(); closeTaskModal(); renderAll();
+      };
+
+      window.toggleTaskComplete = function (id) {
+        const tk = state.tasks.find(x => x.id === id);
+        if (!tk) return;
+        if (isPast(tk.date)) { showToast(t('pastLockedToast')); return; }
+        tk.completed = !tk.completed;
+        if (tk.completed && tk.recurrence && tk.recurrence !== 'none') {
+          let nextD = tk.date;
+          if (tk.recurrence === 'daily') nextD = addDays(tk.date, 1);
+          else if (tk.recurrence === 'weekly') nextD = addDays(tk.date, 7);
+          else if (tk.recurrence === 'monthly') nextD = addMonths(tk.date, 1);
+          if (!state.tasks.some(x => x.title === tk.title && x.date === nextD)) {
+            state.tasks.push({
+              ...tk, id: 'tk-' + Date.now() + '-' + Math.floor(Math.random() * 99),
+              date: nextD, completed: false, isDeferred: false, originalDate: null, timeSpentSeconds: 0,
+              subtasks: (tk.subtasks || []).map(s => ({ ...s, done: false }))
+            });
+          }
+        }
+        syncToCloud(); renderAll();
+      };
+
+      // ==================== 15. DUAL FOCUS TIMER ====================
+      function stopTimer() { if (state.timer.intervalId) { clearInterval(state.timer.intervalId); state.timer.intervalId = null; } }
+      function fmtClock(sec) { return String(Math.floor(sec / 60)).padStart(2, '0') + ':' + String(sec % 60).padStart(2, '0'); }
+
+      window.startTaskTimer = function (id) {
+        const tk = state.tasks.find(x => x.id === id);
+        if (!tk) return;
+        if (state.timer.taskId === id && state.timer.running) { toggleTimerRun(); return; }
+        stopTimer();
+        state.timer.taskId = tk.id;
+        state.timer.durationSec = (tk.durationMin || 25) * 60;
+        state.timer.remainingSec = state.timer.durationSec;
+        state.timer.elapsedSec = 0;
+        state.timer.running = false;
+        switchTab('timer');
+        toggleTimerRun();
+      };
+      window.setTimerMode = function (m) {
+        stopTimer(); state.timer.mode = m; state.timer.running = false;
+        state.timer.remainingSec = state.timer.durationSec; state.timer.elapsedSec = 0;
+        updateTimerUI();
+      };
+      window.setTimerPreset = function (mins) {
+        stopTimer(); state.timer.running = false;
+        state.timer.durationSec = mins * 60; state.timer.remainingSec = mins * 60;
+        updateTimerUI();
+      };
+      window.applyCustomTimerMin = function () {
+        const m = Math.max(1, Math.min(180, Number(document.getElementById('customTimerMin').value) || 25));
+        setTimerPreset(m);
+      };
+      window.toggleTimerRun = function () {
+        if (state.timer.running) { stopTimer(); state.timer.running = false; }
+        else {
+          state.timer.running = true; stopTimer();
+          state.timer.intervalId = setInterval(() => {
+            if (state.timer.mode === 'countdown') {
+              if (state.timer.remainingSec > 0) { state.timer.remainingSec--; state.timer.elapsedSec++; }
+              else { stopTimer(); state.timer.running = false; saveTimerSessionToTask(); playChime(); showToast(t('timerDoneToast')); }
+            } else { state.timer.elapsedSec++; }
+            updateTimerUI();
+          }, 1000);
+        }
+        updateTimerUI();
+      };
+      window.resetTimer = function () {
+        stopTimer(); state.timer.running = false;
+        state.timer.remainingSec = state.timer.durationSec; state.timer.elapsedSec = 0;
+        updateTimerUI();
+      };
+      window.saveTimerSessionToTask = function () {
+        if (!state.timer.taskId || state.timer.elapsedSec <= 0) return;
+        const tk = state.tasks.find(x => x.id === state.timer.taskId);
+        if (tk && !isPast(tk.date)) {
+          tk.timeSpentSeconds = (tk.timeSpentSeconds || 0) + state.timer.elapsedSec;
+          state.timer.elapsedSec = 0;
+          syncToCloud(); updateSidebarStats();
+          showToast(state.lang === 'ar' ? 'تم حفظ وقت الجلسة' : 'Focus session saved');
+        }
+        updateTimerUI();
+      };
+      function updateTimerUI() {
+        const isCd = state.timer.mode === 'countdown';
+        const sec = isCd ? state.timer.remainingSec : state.timer.elapsedSec;
+        document.getElementById('timerClockDisplay').textContent = fmtClock(sec);
+        document.getElementById('timerModeLabel').textContent = isCd ? t('countdown') : t('stopwatch');
+        document.getElementById('timerToggleText').textContent = state.timer.running ? t('pause') : t('start');
+        document.getElementById('timerPresetsWrap').classList.toggle('hidden', !isCd);
+        document.getElementById('btnModeCountdown').classList.toggle('active', isCd);
+        document.getElementById('btnModeStopwatch').classList.toggle('active', !isCd);
+
+        const ratio = isCd ? (state.timer.durationSec ? state.timer.remainingSec / state.timer.durationSec : 0) : ((state.timer.elapsedSec % 60) / 60);
+        document.getElementById('timerProgressRing').style.strokeDashoffset = String(628.32 * (1 - ratio));
+
+        const tk = state.tasks.find(x => x.id === state.timer.taskId);
+        document.getElementById('timerTaskSubtitle').textContent = tk ? tk.title : t('freeSession');
+        document.getElementById('btnSaveSession').classList.toggle('hidden', !(tk && state.timer.elapsedSec > 0));
+        document.getElementById('timerLoggedInfo').textContent = tk ? Math.floor(((tk.timeSpentSeconds || 0) + state.timer.elapsedSec) / 60) + 'm' : '';
+        document.getElementById('badgeTimerLive').classList.toggle('hidden', !state.timer.running);
+        updateFloatingTimer();
+      }
+      function updateFloatingTimer() {
+        const pill = document.getElementById('floatingTimerPill');
+        if (state.timer.running && state.tab !== 'timer') {
+          pill.classList.remove('hidden');
+          const tk = state.tasks.find(x => x.id === state.timer.taskId);
+          document.getElementById('floatTimerName').textContent = tk ? tk.title : t('focusTimer');
+          document.getElementById('floatTimerClock').textContent = fmtClock(state.timer.mode === 'countdown' ? state.timer.remainingSec : state.timer.elapsedSec);
+        } else { pill.classList.add('hidden'); }
+      }
+      function renderTimerPicker() {
+        const td = todayStr();
+        const list = state.tasks.filter(x => x.date === td && !x.completed);
+        document.getElementById('timerTaskPicker').innerHTML = list.length ? list.map(tk => {
+          const c = getCat(tk.categoryId), col = colorCardAttrs(c.color);
+          return `
+            <button class="task-card ${col.cls}" style="${col.style};text-align:start;width:100%" onclick="startTaskTimer('${tk.id}')">
+              <div class="row-between">
+                <div><div class="task-title">${esc(tk.title)}</div><div class="tabular" style="font-size:11px;opacity:0.8">${tk.durationMin || 25}m · ${esc(catName(c))}</div></div>
+                <span class="play-btn">▶</span>
+              </div>
+            </button>
+          `;
+        }).join('') : `<div class="empty-state">${t('noTasksDay')}</div>`;
+      }
+
+      // ==================== 16. DEFERRED & REMINDERS ====================
+      function renderDeferredView() {
+        const def = state.tasks.filter(x => x.isDeferred && !x.completed);
+        document.getElementById('deferredCountPill').textContent = def.length;
+        document.getElementById('deferredTasksList').innerHTML = def.length ? def.map(buildTaskCard).join('') : `<div class="empty-state">${t('noDeferred')}</div>`;
+
+        const rems = [...state.reminders].sort((a, b) => a.time.localeCompare(b.time));
+        document.getElementById('remindersList').innerHTML = rems.length ? rems.map(r => `
+          <div class="row-between" style="padding:10px 12px;border-radius:12px;background:var(--milky);border:1px solid var(--milky-border)">
+            <div class="row-gap">
+              <button class="check-btn ${r.enabled ? 'checked' : ''}" onclick="toggleReminder('${r.id}')">${r.enabled ? '✓' : ''}</button>
+              <div>
+                <div style="font-size:13px;font-weight:600;${r.enabled ? '' : 'text-decoration:line-through;color:var(--muted)'}">${esc(r.title)}</div>
+                <div class="tabular" style="font-size:11px;color:var(--muted)">${r.time}</div>
+              </div>
+            </div>
+            <button onclick="deleteReminder('${r.id}')" style="color:var(--muted);font-size:16px">×</button>
+          </div>
+        `).join('') : `<div class="empty-state">${t('noReminders')}</div>`;
+      }
+      window.addReminder = function (e) {
+        e.preventDefault();
+        const inp = document.getElementById('remTitleInput');
+        if (!inp.value.trim()) return;
+        state.reminders.push({ id: 'rem-' + Date.now(), title: inp.value.trim(), time: state.draftRemTime, enabled: true });
+        inp.value = ''; syncToCloud(); renderDeferredView();
+      };
+      window.toggleReminder = function (id) {
+        const r = state.reminders.find(x => x.id === id);
+        if (r) r.enabled = !r.enabled;
+        syncToCloud(); renderDeferredView();
+      };
+      window.deleteReminder = function (id) {
+        state.reminders = state.reminders.filter(x => x.id !== id);
+        syncToCloud(); renderDeferredView();
+      };
+
+      // ==================== 17. COLORED NOTES ====================
+      window.toggleNotesGridBg = function () { state.notesDotGrid = !state.notesDotGrid; renderNotes(); };
+      window.setNoteFilter = function (c) { state.noteColorFilter = c; renderNotes(); };
+      function renderNotes() {
+        document.getElementById('notesWorkspace').classList.toggle('dot-grid', state.notesDotGrid);
+        document.getElementById('noteFilterColors').innerHTML =
+          `<button class="pill-chip ${state.noteColorFilter === 'all' ? 'active' : ''}" onclick="setNoteFilter('all')">${t('all')}</button>` +
+          getAllColors().map(k => {
+            const dot = colorDotAttrs(k);
+            return `<button class="swatch-btn ${dot.cls} ${state.noteColorFilter === k ? 'active' : ''}" style="${dot.style}" onclick="setNoteFilter('${k}')"></button>`;
+          }).join('');
+
+        const q = (document.getElementById('globalSearch')?.value || '').trim().toLowerCase();
+        const list = state.notes.filter(n => {
+          if (state.noteColorFilter !== 'all' && n.color !== state.noteColorFilter) return false;
+          if (q && !(n.title.toLowerCase().includes(q) || (n.content || '').toLowerCase().includes(q))) return false;
+          return true;
+        }).sort((a, b) => (b.pinned ? 1 : 0) - (a.pinned ? 1 : 0));
+
+        document.getElementById('notesGrid').innerHTML = list.length ? list.map(n => {
+          const col = colorCardAttrs(n.color || 'lavender');
+          return `
+            <div class="note-card task-card ${col.cls}" style="${col.style};display:flex;flex-direction:column;justify-content:space-between;gap:10px">
+              <div class="stack-sm">
+                <div class="row-between">
+                  <div class="task-title clickable" onclick="openNoteModal('${n.id}')">${esc(n.title)}</div>
+                  <button onclick="openNoteModal('${n.id}')" style="font-size:12px;opacity:0.7">${n.pinned ? '📌' : '✎'}</button>
+                </div>
+                ${n.content ? `<div style="font-size:12.5px;line-height:1.5;white-space:pre-line;opacity:0.9">${esc(n.content)}</div>` : ''}
+                ${(n.checklist && n.checklist.length) ? `<div class="stack-sm" style="gap:4px">${n.checklist.map(ch => `
+                  <label class="row-gap" style="font-size:12px;cursor:pointer"><input type="checkbox" ${ch.done ? 'checked' : ''} onchange="toggleNoteCheck('${n.id}','${ch.id}')" /><span style="${ch.done ? 'text-decoration:line-through;opacity:0.55' : ''}">${esc(ch.text)}</span></label>
+                `).join('')}</div>` : ''}
+                ${(n.bullets && n.bullets.length) ? `<ul style="margin:4px 0 0;padding-inline-start:18px;font-size:12px">${n.bullets.map(b => `<li>${esc(b)}</li>`).join('')}</ul>` : ''}
+              </div>
+              ${n.categoryId ? `<div style="font-size:10.5px;font-weight:700;opacity:0.8">${esc(catName(getCat(n.categoryId)))}</div>` : ''}
+            </div>
+          `;
+        }).join('') : `<div class="panel empty-state" style="grid-column:1/-1">${t('noNotes')}</div>`;
+      }
+
+      window.toggleNoteCheck = function (nid, cid) {
+        const n = state.notes.find(x => x.id === nid);
+        if (!n) return;
+        const ch = (n.checklist || []).find(c => c.id === cid);
+        if (ch) ch.done = !ch.done;
+        syncToCloud(); renderNotes();
+      };
+      window.openNoteModal = function (id) {
+        const n = id ? state.notes.find(x => x.id === id) : null;
+        document.getElementById('noteModalTitle').textContent = n ? t('editNote') : t('newNote');
+        document.getElementById('noteIdInput').value = n ? n.id : '';
+        document.getElementById('noteTitleInput').value = n ? n.title : '';
+        document.getElementById('noteContentInput').value = n ? (n.content || '') : '';
+        document.getElementById('notePinnedInput').checked = !!(n && n.pinned);
+        state.draftNoteColor = n ? (n.color || 'lavender') : 'lavender';
+        state.draftNoteCatId = n ? (n.categoryId || '') : '';
+        state.draftNoteChecks = n ? JSON.parse(JSON.stringify(n.checklist || [])) : [];
+        state.draftNoteBullets = n ? JSON.parse(JSON.stringify(n.bullets || [])) : [];
+        document.getElementById('btnDeleteNote').classList.toggle('hidden', !n);
+        renderNoteModalControls();
+        document.getElementById('noteModal').classList.remove('hidden');
+      };
+      window.closeNoteModal = function () { document.getElementById('noteModal').classList.add('hidden'); };
+      function renderNoteModalControls() {
+        document.getElementById('noteColorPicker').innerHTML = getAllColors().map(k => {
+          const dot = colorDotAttrs(k);
+          return `<button type="button" class="swatch-btn ${dot.cls} ${state.draftNoteColor === k ? 'active' : ''}" style="${dot.style}" onclick="pickNoteColor('${k}')"></button>`;
+        }).join('');
+        document.getElementById('noteCategoryPills').innerHTML =
+          `<button type="button" class="choice-pill ${!state.draftNoteCatId ? 'active' : ''}" onclick="pickNoteCat('')">${t('noneOption')}</button>` +
+          state.categories.map(c => {
+            const col = colorCardAttrs(c.color), dot = colorDotAttrs(c.color);
+            return `<button type="button" class="choice-pill ${col.cls} ${state.draftNoteCatId === c.id ? 'cat-active' : ''}" style="${col.style}" onclick="pickNoteCat('${c.id}')"><span class="dot ${dot.cls}" style="${dot.style}"></span>${esc(catName(c))}</button>`;
+          }).join('');
+        document.getElementById('noteCheckDraftList').innerHTML = state.draftNoteChecks.map(c => `
+          <div class="row-between" style="background:#FFF;padding:5px 9px;border-radius:8px;border:1px solid var(--milky-border);font-size:12px"><span>${esc(c.text)}</span><button type="button" onclick="removeNoteCheckDraft('${c.id}')">×</button></div>
+        `).join('');
+        document.getElementById('noteBulletDraftList').innerHTML = state.draftNoteBullets.map((b, i) => `
+          <div class="row-between" style="background:#FFF;padding:5px 9px;border-radius:8px;border:1px solid var(--milky-border);font-size:12px"><span>· ${esc(b)}</span><button type="button" onclick="removeNoteBulletDraft(${i})">×</button></div>
+        `).join('');
+      }
+      window.pickNoteColor = function (k) { state.draftNoteColor = k; renderNoteModalControls(); };
+      window.pickNoteCat = function (id) { state.draftNoteCatId = id; renderNoteModalControls(); };
+      window.addNoteCheckDraft = function () {
+        const inp = document.getElementById('noteCheckInput');
+        if (!inp.value.trim()) return;
+        state.draftNoteChecks.push({ id: 'nc-' + Date.now(), text: inp.value.trim(), done: false });
+        inp.value = ''; renderNoteModalControls();
+      };
+      window.removeNoteCheckDraft = function (id) { state.draftNoteChecks = state.draftNoteChecks.filter(x => x.id !== id); renderNoteModalControls(); };
+      window.addNoteBulletDraft = function () {
+        const inp = document.getElementById('noteBulletInput');
+        if (!inp.value.trim()) return;
+        state.draftNoteBullets.push(inp.value.trim());
+        inp.value = ''; renderNoteModalControls();
+      };
+      window.removeNoteBulletDraft = function (i) { state.draftNoteBullets.splice(i, 1); renderNoteModalControls(); };
+      window.saveNoteForm = function (e) {
+        e.preventDefault();
+        const id = document.getElementById('noteIdInput').value || ('nt-' + Date.now());
+        const item = {
+          id, title: document.getElementById('noteTitleInput').value.trim(),
+          content: document.getElementById('noteContentInput').value.trim(),
+          color: state.draftNoteColor, categoryId: state.draftNoteCatId || null,
+          pinned: document.getElementById('notePinnedInput').checked,
+          checklist: state.draftNoteChecks, bullets: state.draftNoteBullets
+        };
+        const idx = state.notes.findIndex(x => x.id === id);
+        if (idx >= 0) state.notes[idx] = item; else state.notes.push(item);
+        syncToCloud(); closeNoteModal(); renderAll();
+      };
+      window.deleteModalNote = function () {
+        const id = document.getElementById('noteIdInput').value;
+        state.notes = state.notes.filter(x => x.id !== id);
+        syncToCloud(); closeNoteModal(); renderAll();
+      };
+
+      // ==================== 18. SETTINGS, CUSTOM COLORS, DOWNLOAD & BACKUP ====================
+      window.openNameModal = function () { document.getElementById('modalNameInput').value = state.userName; document.getElementById('nameModal').classList.remove('hidden'); };
+      window.closeNameModal = function () { document.getElementById('nameModal').classList.add('hidden'); };
+      window.saveNameModal = function (e) { e.preventDefault(); state.userName = document.getElementById('modalNameInput').value.trim(); updateGreeting(); syncToCloud(); closeNameModal(); };
+      window.saveNameFromSettings = function () { state.userName = document.getElementById('settingsNameInput').value.trim(); updateGreeting(); syncToCloud(); showToast(state.lang === 'ar' ? 'تم حفظ الاسم' : 'Name saved'); };
+
+      window.setCardStyle = function (s) { state.cardStyle = s; applyAppearance(); syncToCloud(); };
+      window.setCardShape = function (s) { state.cardShape = s; applyAppearance(); syncToCloud(); };
+      window.addCustomColor = function (e) {
+        e.preventDefault();
+        const hex = document.getElementById('customColorHex').value;
+        const name = document.getElementById('customColorName').value.trim();
+        if (!name) return;
+        state.customColors.push({ id: 'cc-' + Date.now(), name, hex });
+        document.getElementById('customColorName').value = '';
+        syncToCloud(); renderSettings();
+      };
+      window.deleteCustomColor = function (id) { state.customColors = state.customColors.filter(c => c.id !== id); syncToCloud(); renderSettings(); };
+      window.pickNewCatColor = function (k) { state.draftNewCatColor = k; renderSettings(); };
+      window.addCategory = function (e) {
+        e.preventDefault();
+        const inp = document.getElementById('newCatName');
+        if (!inp.value.trim()) return;
+        state.categories.push({ id: 'cat-' + Date.now(), customName: inp.value.trim(), nameAr: inp.value.trim(), nameEn: inp.value.trim(), color: state.draftNewCatColor });
+        inp.value = ''; syncToCloud(); renderAll();
+      };
+      window.recolorCategory = function (id, k) {
+        const c = state.categories.find(x => x.id === id);
+        if (c) c.color = k;
+        syncToCloud(); renderAll();
+      };
+      window.deleteCategory = function (id) {
+        if (state.categories.length <= 1) return;
+        state.categories = state.categories.filter(x => x.id !== id);
+        syncToCloud(); renderAll();
+      };
+
+      function renderSettings() {
+        applyAppearance();
+        document.getElementById('customColorsList').innerHTML = state.customColors.map(c => `
+          <span class="pill-chip"><span class="dot" style="background:${c.hex}"></span>${esc(c.name)}<button type="button" onclick="deleteCustomColor('${c.id}')">×</button></span>
+        `).join('');
+        document.getElementById('newCatColorSwatches').innerHTML = getAllColors().map(k => {
+          const dot = colorDotAttrs(k);
+          return `<button type="button" class="swatch-btn ${dot.cls} ${state.draftNewCatColor === k ? 'active' : ''}" style="${dot.style}" onclick="pickNewCatColor('${k}')"></button>`;
+        }).join('');
+        document.getElementById('settingsCategoriesList').innerHTML = state.categories.map(c => {
+          const col = colorCardAttrs(c.color), dot = colorDotAttrs(c.color);
+          return `
+            <div class="task-card ${col.cls} row-between" style="${col.style};flex-wrap:wrap">
+              <span class="row-gap" style="font-size:13px;font-weight:700"><span class="dot ${dot.cls}" style="${dot.style}"></span>${esc(catName(c))}</span>
+              <div class="row-gap">
+                ${getAllColors().map(k => {
+                  const kd = colorDotAttrs(k);
+                  return `<button type="button" class="swatch-btn ${kd.cls} ${c.color === k ? 'active' : ''}" style="width:18px;height:18px;${kd.style}" onclick="recolorCategory('${c.id}','${k}')"></button>`;
+                }).join('')}
+                ${state.categories.length > 1 ? `<button type="button" class="btn-danger" style="padding:3px 8px" onclick="deleteCategory('${c.id}')">×</button>` : ''}
+              </div>
+            </div>
+          `;
+        }).join('');
+      }
+
+      window.downloadStandaloneApp = function () {
+        const html = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
+        const blob = new Blob([html], { type: 'text/html;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url; a.download = 'TaskTrack.html'; a.click();
+        URL.revokeObjectURL(url);
+        showToast(state.lang === 'ar' ? 'تم تحميل TaskTrack.html' : 'TaskTrack.html downloaded');
+      };
+      window.exportDataBackup = function () {
+        const blob = new Blob([JSON.stringify({
+          userName: state.userName, cardStyle: state.cardStyle, cardShape: state.cardShape,
+          customColors: state.customColors, categories: state.categories, tasks: state.tasks,
+          notes: state.notes, reminders: state.reminders, goals: state.goals
+        }, null, 2)], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url; a.download = 'TaskTrack-Backup-' + todayStr() + '.json'; a.click();
+        URL.revokeObjectURL(url);
+      };
+      window.importDataBackup = function (e) {
+        const f = e.target.files && e.target.files[0];
+        if (!f) return;
+        const r = new FileReader();
+        r.onload = () => {
+          try {
+            const d = JSON.parse(r.result);
+            if (Array.isArray(d.categories)) state.categories = d.categories;
+            if (Array.isArray(d.tasks)) state.tasks = d.tasks;
+            if (Array.isArray(d.notes)) state.notes = d.notes;
+            if (Array.isArray(d.reminders)) state.reminders = d.reminders;
+            if (Array.isArray(d.goals)) state.goals = d.goals;
+            if (Array.isArray(d.customColors)) state.customColors = d.customColors;
+            if (typeof d.userName === 'string') state.userName = d.userName;
+            syncToCloud(); renderAll();
+            showToast(state.lang === 'ar' ? 'تم استيراد النسخة بنجاح' : 'Backup imported');
+          } catch (err) { showToast(state.lang === 'ar' ? 'ملف غير صالح' : 'Invalid file'); }
+        };
+        r.readAsText(f);
+      };
+      window.saveCustomFirebaseConfig = function () {
+        try {
+          const raw = document.getElementById('customFirebaseInput').value.trim();
+          const parsed = JSON.parse(raw);
+          if (!parsed.apiKey || !parsed.projectId) throw new Error();
+          window.localStorage.setItem(LS_FB_KEY, JSON.stringify(parsed));
+          showToast(state.lang === 'ar' ? 'تم حفظ إعدادات Firebase — أعد التحميل للاتصال' : 'Firebase config saved — reload to connect');
+        } catch (e) { showToast(state.lang === 'ar' ? 'تأكد من صيغة JSON الصحيحة' : 'Invalid Firebase JSON'); }
+      };
+      window.clearCustomFirebaseConfig = function () {
+        try { window.localStorage.removeItem(LS_FB_KEY); } catch (e) {}
+        document.getElementById('customFirebaseInput').value = '';
+        showToast(state.lang === 'ar' ? 'تم مسح الإعدادات' : 'Config cleared');
+      };
+
+      // ==================== 19. INSTANT BOOTSTRAP ====================
+      function renderAll() {
+        applyAppearance();
+        renderFilterBar();
+        updateSidebarStats();
+        renderMiniCalendar();
+        renderActiveView();
+        updateTimerUI();
+      }
+
+      document.addEventListener('DOMContentLoaded', () => {
+        if (!loadLocal()) seedStarterData();
+        runAutoRollover();
+        applyLanguage();
+        switchTab('calendar');
+        setInterval(() => { checkReminders(); runAutoRollover(); }, 60000);
+        // Non-blocking background cloud sync
+        setTimeout(initFirebaseBackground, 300);
+      });
+    })();
+  </script>
+</body>
+</html>
