@@ -3,7 +3,20 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#111116" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="TaskTrack" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23111116'/%3E%3Crect x='14' y='14' width='36' height='36' rx='8' fill='none' stroke='%23A59DFF' stroke-width='4'/%3E%3Cpath d='M23 32l6 6 12-13' fill='none' stroke='%2334D399' stroke-width='4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E" />
   <title>TaskTrack — Academic Workspace</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <!-- Firebase v10.14.1 Compat SDK (Official gstatic CDN) -->
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
   <style>
     /* ==================== 1. DESIGN TOKENS & RESET ==================== */
     :root {
@@ -23,7 +36,7 @@
       --danger: #DC2626;
       --success: #059669;
       --radius-card: 16px;
-      --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Tahoma, Arial, sans-serif;
+      --font-sans: "Inter", "IBM Plex Sans Arabic", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
     }
 
     *, *::before, *::after { box-sizing: border-box; }
@@ -163,27 +176,42 @@
     }
     .profile-name { font-size: 12.5px; font-weight: 600; color: #F1F1F7; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 140px; }
     .sync-pill { display: flex; align-items: center; gap: 5px; font-size: 10.5px; color: #8A899B; }
-    .sync-dot { width: 6px; height: 6px; border-radius: 50%; background: #34D399; }
+    .sync-dot { width: 6px; height: 6px; border-radius: 50%; background: #34D399; flex-shrink: 0; }
     .sync-dot.local { background: #FBBF24; }
-
-    /* Mobile Header */
-    .mobile-header {
-      background: var(--obsidian); color: #FFF; padding: 14px 16px 18px;
+    .sync-dot.syncing { background: #60A5FA; }
+    .sync-dot.error { background: #F87171; }
+    .side-auth-btn {
+      width: 100%; margin-top: 8px; padding: 8px 10px; border-radius: 10px;
+      background: var(--obsidian-active); border: 1px solid #3F3966; color: #FFFFFF;
+      font-size: 11.5px; font-weight: 600; display: flex; align-items: center; justify-content: center; gap: 7px;
+      transition: background 0.15s;
     }
-    @media (min-width: 1024px) { .mobile-header { display: none; } }
-    .m-top-row { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; }
-    .m-greet-row { display: flex; align-items: flex-end; justify-content: space-between; margin-bottom: 10px; }
-    .m-greet-title { font-size: 19px; font-weight: 700; margin: 0; color: #FFF; }
-    .m-greet-sub { font-size: 12px; color: #8E8D9E; margin: 2px 0 0; }
+    .side-auth-btn:hover { background: #373257; }
+    .quick-event-item {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      padding: 6px 8px; border-radius: 9px; font-size: 11.5px; color: #D4D4E0;
+      background: rgba(255,255,255,0.03); margin-bottom: 4px;
+    }
+    .quick-event-item:last-child { margin-bottom: 0; }
+    .quick-event-title { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; flex: 1; }
 
-    /* Main Workspace Container */
+    /* Main Workspace & Mobile Header */
     .workspace-wrap {
-      flex: 1; min-width: 0; display: flex; flex-direction: column;
-      background: var(--obsidian);
+      flex: 1; display: flex; flex-direction: column; min-width: 0;
+    }
+    .mobile-header {
+      background: var(--obsidian); color: #FFFFFF; padding: 14px 16px 16px;
+      display: flex; flex-direction: column; gap: 12px;
     }
     @media (min-width: 1024px) {
+      .mobile-header { display: none; }
       .workspace-wrap { padding: 12px; height: 100vh; }
     }
+    .m-top-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .m-greet-row { display: flex; align-items: flex-end; justify-content: space-between; gap: 10px; }
+    .m-greet-title { margin: 0; font-size: 19px; font-weight: 700; color: #FFFFFF; }
+    .m-greet-sub { margin: 3px 0 0; font-size: 11.5px; color: #9A99A8; }
+
     .workspace {
       flex: 1; background: var(--milky); overflow-y: auto;
       padding: 18px 16px 96px; display: flex; flex-direction: column;
@@ -304,12 +332,14 @@
     }
     body[data-card-style="white"] .task-card {
       background: #FFFFFF !important; color: var(--ink) !important;
-      border: 1px solid #E2E0D9 !important;
-      box-shadow: 0 2px 6px rgba(17,17,22,0.04);
+      border: 1px solid #E4E2DC !important;
     }
+    body[data-card-shape="sharp"] .task-card,
+    body[data-card-shape="sharp"] .note-card,
+    body[data-card-shape="sharp"] .goal-card { border-radius: 7px !important; }
     body[data-card-shape="soft"] .task-card,
     body[data-card-shape="soft"] .note-card,
-    body[data-card-shape="soft"] .goal-card { border-radius: 12px !important; }
+    body[data-card-shape="soft"] .goal-card { border-radius: 14px !important; }
     body[data-card-shape="pill"] .task-card,
     body[data-card-shape="pill"] .note-card,
     body[data-card-shape="pill"] .goal-card { border-radius: 22px !important; }
@@ -607,37 +637,49 @@
         </div>
       </div>
 
+      <!-- Today's Quick Events -->
+      <div class="side-card">
+        <div class="side-label" style="padding-top:0" data-i18n="quickEvents">مهام اليوم السريعة</div>
+        <div id="sidebarQuickEvents"></div>
+      </div>
+
       <!-- Mini Calendar -->
       <div class="side-card">
         <div class="mini-head">
           <span class="mini-title tabular" id="miniCalLabel"></span>
           <div class="mini-arrows">
-            <button class="mini-arrow" onclick="shiftMiniCal(-1)" aria-label="Prev">
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="15 18 9 12 15 6"/></svg>
-            </button>
-            <button class="mini-arrow" onclick="shiftMiniCal(1)" aria-label="Next">
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 18 15 12 9 6"/></svg>
-            </button>
+            <button class="mini-arrow" onclick="shiftMiniCal(-1)" aria-label="Prev Month">‹</button>
+            <button class="mini-arrow" onclick="shiftMiniCal(1)" aria-label="Next Month">›</button>
           </div>
         </div>
         <div class="mini-grid" id="miniCalWeekdays"></div>
-        <div class="mini-grid tabular" id="miniCalGrid"></div>
+        <div class="mini-grid" id="miniCalGrid"></div>
       </div>
 
-      <!-- Profile Footer -->
-      <div class="side-footer">
-        <button class="profile-btn" onclick="openNameModal()">
-          <div class="avatar-circle" id="sidebarAvatar">S</div>
-          <div>
-            <div class="profile-name" id="sidebarUserName">أدخل اسمك</div>
-            <div class="sync-pill">
-              <span class="sync-dot local" id="syncDot"></span>
-              <span id="syncStatusShort" data-i18n="localReady">محلي</span>
+      <!-- Profile & Cloud Sync Footer -->
+      <div class="side-card" style="margin-top:auto">
+        <div class="side-footer" style="margin-top:0;padding-top:0">
+          <button class="profile-btn" onclick="openNameModal()">
+            <div class="avatar-circle" id="sidebarAvatar">S</div>
+            <div style="min-width:0">
+              <div class="profile-name" id="sidebarUserName">أدخل اسمك</div>
+              <div class="sync-pill">
+                <span class="sync-dot local" id="syncDot"></span>
+                <span id="syncStatusShort" data-i18n="localReady">محلي</span>
+              </div>
             </div>
-          </div>
+          </button>
+          <button class="lang-btn" id="sidebarSyncNowBtn" onclick="syncNow()" title="Sync Now" style="padding:5px 7px">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg>
+          </button>
+        </div>
+        <div id="sidebarUserEmail" style="font-size:10.5px;color:#7C7B8A;margin-top:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis" class="hidden"></div>
+        <button class="side-auth-btn" id="sidebarGoogleSignInBtn" onclick="signInWithGoogle()">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/><polyline points="10 17 15 12 10 7"/><line x1="15" y1="12" x2="3" y2="12"/></svg>
+          <span data-i18n="signInGoogle">تسجيل الدخول بـ Google</span>
         </button>
-        <button class="lang-btn" onclick="switchTab('settings')" aria-label="Settings">
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+        <button class="side-auth-btn hidden" id="sidebarGoogleSignOutBtn" onclick="signOutGoogle()" style="background:#20202B;border-color:#323242;color:#B8B7C7">
+          <span data-i18n="signOut">تسجيل الخروج</span>
         </button>
       </div>
     </aside>
@@ -654,6 +696,10 @@
             <span class="brand-title">TaskTrack</span>
           </div>
           <div class="row-gap">
+            <button class="lang-btn" onclick="handleMobileSyncClick()" id="mobileSyncBtn" aria-label="Cloud Sync" style="display:inline-flex;align-items:center;gap:5px">
+              <span class="sync-dot local" id="mobileSyncDot"></span>
+              <span id="mobileSyncLabel" style="font-size:10.5px" data-i18n="localShort">محلي</span>
+            </button>
             <button class="lang-btn tabular" id="langBtnMobile" onclick="toggleLanguage()">EN</button>
             <button class="lang-btn" onclick="switchTab('deferred')" aria-label="Deferred">
               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/></svg>
@@ -854,15 +900,34 @@
 
         <!-- ==================== VIEW 7: SETTINGS ==================== -->
         <section id="view-settings" class="view-section hidden stack-md" style="max-width:780px">
-          <!-- Profile -->
-          <div class="panel stack-sm">
-            <h2 style="margin:0;font-size:15px" data-i18n="profileSyncTitle">الملف الشخصي والمزامنة</h2>
+          <!-- Profile & Google Cloud Sync -->
+          <div class="panel stack-md">
+            <div class="row-between" style="flex-wrap:wrap">
+              <div>
+                <h2 style="margin:0;font-size:15px" data-i18n="profileSyncTitle">الملف الشخصي والمزامنة السحابية</h2>
+                <p style="margin:3px 0 0;font-size:12px;color:var(--muted)" data-i18n="cloudSyncSub">سجّل دخولك بحساب Google للمزامنة الفورية بين اللابتوب والتلفون</p>
+              </div>
+              <span class="pill-chip" id="settingsSyncPill">
+                <span class="sync-dot local" id="settingsSyncDot"></span>
+                <span id="settingsSyncText" data-i18n="localReady">محلي</span>
+              </span>
+            </div>
+
             <div class="row-gap">
               <input id="settingsNameInput" class="text-input" style="flex:1;min-width:160px" data-i18n-placeholder="enterName" placeholder="أدخل اسمك..." />
               <button class="btn-dark" onclick="saveNameFromSettings()" data-i18n="save">حفظ</button>
             </div>
-            <div class="row-between" style="padding-top:10px;border-top:1px solid var(--milky-border);font-size:12px;color:var(--muted)">
-              <span><strong style="color:var(--ink)" data-i18n="syncStatusLabel">حالة المزامنة:</strong> <span id="settingsSyncText">محلي</span></span>
+
+            <div style="padding-top:12px;border-top:1px solid var(--milky-border)" class="row-between">
+              <div style="font-size:12px;color:var(--muted)">
+                <div id="settingsAuthEmail" style="font-weight:600;color:var(--ink)">—</div>
+                <div id="settingsAuthHint" style="font-size:11px;margin-top:2px" data-i18n="authNeededHint">سجّل الدخول لبدء المزامنة السحابية</div>
+              </div>
+              <div class="row-gap">
+                <button class="btn-primary" id="settingsSignInBtn" onclick="signInWithGoogle()" data-i18n="signInGoogle">تسجيل الدخول بـ Google</button>
+                <button class="btn-ghost hidden" id="settingsSyncNowBtn" onclick="syncNow()" data-i18n="syncNow">مزامنة الآن</button>
+                <button class="btn-danger hidden" id="settingsSignOutBtn" onclick="signOutGoogle()" data-i18n="signOut">تسجيل الخروج</button>
+              </div>
             </div>
           </div>
 
@@ -885,6 +950,7 @@
             <div>
               <div class="field-label" data-i18n="cardShapeLabel">حواف الكارت</div>
               <div class="row-gap">
+                <button type="button" class="choice-pill" data-cshape="sharp" onclick="setCardShape('sharp')" data-i18n="shapeSharp">حاد دقيق</button>
                 <button type="button" class="choice-pill" data-cshape="soft" onclick="setCardShape('soft')" data-i18n="shapeSoft">كلاسيكي ناعم</button>
                 <button type="button" class="choice-pill" data-cshape="pill" onclick="setCardShape('pill')" data-i18n="shapePill">دائري مريح</button>
               </div>
@@ -917,29 +983,19 @@
             <div class="stack-sm" id="settingsCategoriesList"></div>
           </div>
 
-          <!-- Download, Backup & Firebase -->
+          <!-- Download & Backup -->
           <div class="panel stack-md">
             <div>
-              <h2 style="margin:0;font-size:15px" data-i18n="deviceSyncTitle">تحميل التطبيق والنسخ الاحتياطي والمزامنة</h2>
-              <p style="margin:3px 0 0;font-size:12px;color:var(--muted)" data-i18n="deviceSyncDesc">حمّل نسخة مستقلة على جهازك أو اربط إعدادات Firebase للمزامنة بين اللابتوب والتلفون</p>
+              <h2 style="margin:0;font-size:15px" data-i18n="deviceSyncTitle">تحميل التطبيق والنسخ الاحتياطي</h2>
+              <p style="margin:3px 0 0;font-size:12px;color:var(--muted)" data-i18n="deviceSyncDesc">حمّل نسخة index.html جاهزة للرفع على GitHub Pages أو احتفظ بنسخة احتياطية من بياناتك</p>
             </div>
             <div class="row-gap">
-              <button class="btn-primary" onclick="downloadStandaloneApp()" data-i18n="downloadAppBtn">تحميل التطبيق (TaskTrack.html)</button>
+              <button class="btn-primary" onclick="downloadStandaloneApp()" data-i18n="downloadAppBtn">تحميل index.html</button>
               <button class="btn-ghost" onclick="exportDataBackup()" data-i18n="exportBackup">تصدير نسخة JSON</button>
               <label class="btn-ghost" style="cursor:pointer">
                 <span data-i18n="importBackup">استيراد نسخة</span>
                 <input type="file" accept=".json" onchange="importDataBackup(event)" class="hidden" />
               </label>
-            </div>
-            <div style="padding-top:12px;border-top:1px solid var(--milky-border)" class="stack-sm">
-              <div class="row-between">
-                <span style="font-size:12px;font-weight:700" data-i18n="customFirebaseLabel">إعدادات Firebase الشخصية (اختياري)</span>
-                <button type="button" style="font-size:11px;color:var(--danger);font-weight:600" onclick="clearCustomFirebaseConfig()" data-i18n="resetConfig">إعادة ضبط</button>
-              </div>
-              <textarea id="customFirebaseInput" rows="3" dir="ltr" class="text-area" style="font-family:monospace;font-size:11px" placeholder='{"apiKey":"...","authDomain":"...","projectId":"...","appId":"..."}'></textarea>
-              <div>
-                <button type="button" class="btn-dark" onclick="saveCustomFirebaseConfig()" data-i18n="connectFirebaseBtn">حفظ وربط السحابة</button>
-              </div>
             </div>
           </div>
         </section>
@@ -952,7 +1008,9 @@
     <span class="live-dot"></span>
     <span id="floatTimerName" style="max-width:120px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">Focus</span>
     <span id="floatTimerClock" class="tabular" style="color:var(--obsidian-accent);font-weight:700">25:00</span>
-    <button onclick="toggleTimerRun()" style="color:#FFF;font-size:11px;font-weight:700">⏯</button>
+    <button onclick="toggleTimerRun()" style="color:#FFF;display:inline-flex;align-items:center" aria-label="Toggle Timer">
+      <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/></svg>
+    </button>
     <button onclick="switchTab('timer')" style="color:var(--obsidian-accent);font-size:11px;font-weight:700" data-i18n="open">فتح</button>
   </div>
 
@@ -1218,15 +1276,25 @@
     </div>
   </div>
 
-  <!-- Toast Stack -->
+  <!-- Toast Notifications -->
   <div id="toastStack" class="toast-stack"></div>
 
-  <!-- ==================== CORE APPLICATION SCRIPT (ZERO EXTERNAL DEPENDENCIES) ==================== -->
+  <!-- ==================== CORE APPLICATION SCRIPT ==================== -->
   <script>
     (function () {
       'use strict';
 
-      // ==================== 1. CONSTANTS & I18N ====================
+      // ==================== 1. EMBEDDED FIREBASE CONFIG & CONSTANTS ====================
+      const FIREBASE_CONFIG = {
+        apiKey: "AIzaSyCqW5Pf8o3SB-kk4CNUYCFuwFU1AioM7_k",
+        authDomain: "tasktrack-f5cd0.firebaseapp.com",
+        projectId: "tasktrack-f5cd0",
+        storageBucket: "tasktrack-f5cd0.firebasestorage.app",
+        messagingSenderId: "986700089800",
+        appId: "1:986700089800:web:388d55255abad26e6b58fd"
+      };
+
+      const CLIENT_ID = 'tab-' + Math.random().toString(36).slice(2) + '-' + Date.now();
       const BUILTIN_COLORS = ['mint', 'lavender', 'sky', 'amber', 'rose', 'coral', 'teal', 'indigo', 'olive', 'peach', 'slate'];
       const TIME_SLOTS = ['07:00','08:00','09:00','10:00','10:30','11:00','12:00','13:00','14:00','15:00','16:00','17:00','18:00','19:00','20:00','21:00','22:00'];
       const LS_KEY = 'tasktrack_v3_state';
@@ -1243,7 +1311,11 @@
         ar: {
           pages: 'الأقسام', navDashboard: 'نظرة عامة', navCalendar: 'التقويم', navGoals: 'الأهداف والامتحانات',
           navTimer: 'مؤقت التركيز', navDeferred: 'المؤجلة والتذكيرات', navNotes: 'الملاحظات', navSettings: 'الإعدادات',
-          progressTitle: 'الإنجاز اليومي', localReady: 'محلي جاهز', cloudSynced: 'متصل بالسحابة',
+          progressTitle: 'الإنجاز اليومي', quickEvents: 'مهام اليوم السريعة',
+          localReady: 'محلي فقط', localShort: 'محلي', cloudSynced: 'متزامن', syncing: 'جاري المزامنة...', authNeeded: 'يتطلب تسجيل الدخول',
+          signInGoogle: 'تسجيل الدخول بـ Google', signOut: 'تسجيل الخروج', syncNow: 'مزامنة الآن',
+          cloudSyncSub: 'سجّل دخولك بحساب Google للمزامنة الفورية بين اللابتوب والتلفون',
+          authNeededHint: 'سجّل الدخول لبدء المزامنة السحابية', authConnectedHint: 'المزامنة الفورية مفعّلة مع سحابة Firebase',
           tagline: 'خطوة بخطوة نحو هدفك', searchPh: 'بحث...', today: 'اليوم', tomorrow: 'غداً', nextWeek: 'الأسبوع القادم',
           viewDay: 'يوم', viewWeek: 'أسبوع', viewMonth: 'شهر', viewYear: 'سنة',
           addTask: 'إضافة مهمة', editTask: 'تعديل المهمة', all: 'الكل',
@@ -1260,16 +1332,15 @@
           remindersTitle: 'التذكيرات', remindersDesc: 'تنبيه صوتي هادئ وإشعار داخل الصفحة عند حلول الوقت',
           remPh: 'عنوان التذكير...', add: 'إضافة', dotGrid: 'شبكة نقطية', newNote: 'ملاحظة جديدة', editNote: 'تعديل الملاحظة',
           pickColor: 'اختر اللون', pinTop: 'تثبيت بالأعلى', noteDepartment: 'القسم الدراسي', noneOption: 'بدون قسم',
-          profileSyncTitle: 'الملف الشخصي والمزامنة', enterName: 'أدخل اسمك...', save: 'حفظ', syncStatusLabel: 'حالة المزامنة:',
+          profileSyncTitle: 'الملف الشخصي والمزامنة السحابية', enterName: 'أدخل اسمك...', save: 'حفظ', syncStatusLabel: 'حالة المزامنة:',
           appearanceTitle: 'تخصيص شكل الكروت والألوان', appearanceDesc: 'اختر نمط الكروت والحواف وأضف ألوانك الخاصة لاستخدامها في الأقسام والملاحظات',
           cardStyleLabel: 'شكل الكارت', stylePastel: 'باستيل واضح', styleStripe: 'شريط جانبي ملون', styleWhite: 'أبيض أكاديمي',
-          cardShapeLabel: 'حواف الكارت', shapeSoft: 'كلاسيكي ناعم', shapePill: 'دائري مريح',
+          cardShapeLabel: 'حواف الكارت', shapeSharp: 'حاد دقيق', shapeSoft: 'كلاسيكي ناعم', shapePill: 'دائري مريح',
           customColorsTitle: 'إضافة لون جديد خاص بك', customColorPh: 'اسم اللون (مثال: أزرق ملكي)...',
           categoriesTitle: 'الأقسام الدراسية والألوان', categoriesDesc: 'تظهر هذه الأقسام كخطوة أولى قبل إضافة أي مهمة جديدة',
           newCatPh: 'اسم القسم الجديد...', quickAddCat: '+ قسم جديد',
-          deviceSyncTitle: 'تحميل التطبيق والنسخ الاحتياطي والمزامنة', deviceSyncDesc: 'حمّل نسخة مستقلة على جهازك أو اربط إعدادات Firebase للمزامنة بين اللابتوب والتلفون',
-          downloadAppBtn: 'تحميل التطبيق (TaskTrack.html)', exportBackup: 'تصدير نسخة JSON', importBackup: 'استيراد نسخة',
-          customFirebaseLabel: 'إعدادات Firebase الشخصية (اختياري)', resetConfig: 'إعادة ضبط', connectFirebaseBtn: 'حفظ وربط السحابة',
+          deviceSyncTitle: 'تحميل التطبيق والنسخ الاحتياطي', deviceSyncDesc: 'حمّل نسخة index.html جاهزة للرفع على GitHub Pages أو احتفظ بنسخة احتياطية من بياناتك',
+          downloadAppBtn: 'تحميل index.html', exportBackup: 'تصدير نسخة JSON', importBackup: 'استيراد نسخة',
           open: 'فتح', mCalendar: 'التقويم', mGoals: 'الأهداف', mAdd: 'مهمة', mTimer: 'المؤقت', mNotes: 'ملاحظات',
           step1Category: '1. اختر القسم الدراسي أولاً', taskTitle: 'عنوان المهمة', taskTitlePh: 'مثال: مراجعة الفصل الثالث من تحليل البيانات...',
           date: 'التاريخ', startTime: 'من', endTime: 'إلى', focusMin: 'المؤقت (د)',
@@ -1286,6 +1357,8 @@
           statToday: 'مهام اليوم', statDone: 'المكتملة', statStudy: 'وقت الدراسة', statDef: 'المؤجلة',
           pastLockedToast: 'الأيام السابقة مقفلة للعرض فقط', timerDoneToast: 'انتهت جلسة التركيز بنجاح',
           rolloverToast: 'تم ترحيل مهام غير مكتملة إلى اليوم',
+          errUnauthorizedDomain: 'أضف النطاق natkfarah-gif.github.io في Firebase Authentication -> Authorized domains',
+          errPermissionDenied: 'يرجى نشر قواعد الأمان (Firestore Rules) في لوحة Firebase',
           weekdays: ['الأحد','الإثنين','الثلاثاء','الأربعاء','الخميس','الجمعة','السبت'],
           weekdaysShort: ['أحد','إثن','ثلا','أرب','خمي','جمع','سبت'],
           months: ['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر']
@@ -1293,7 +1366,11 @@
         en: {
           pages: 'Pages', navDashboard: 'Overview', navCalendar: 'Calendar', navGoals: 'Goals & Exams',
           navTimer: 'Focus Timer', navDeferred: 'Deferred & Reminders', navNotes: 'Notes', navSettings: 'Settings',
-          progressTitle: 'Daily Progress', localReady: 'Local Ready', cloudSynced: 'Cloud Synced',
+          progressTitle: 'Daily Progress', quickEvents: "Today's Quick Events",
+          localReady: 'Local Only', localShort: 'Local', cloudSynced: 'Synced', syncing: 'Syncing...', authNeeded: 'Auth Needed',
+          signInGoogle: 'Sign in with Google', signOut: 'Sign Out', syncNow: 'Sync Now',
+          cloudSyncSub: 'Sign in with Google for live two-way sync across Laptop & Phone',
+          authNeededHint: 'Sign in to enable live cloud sync', authConnectedHint: 'Live two-way sync active with Firebase',
           tagline: 'Keep moving forward!', searchPh: 'Search...', today: 'Today', tomorrow: 'Tomorrow', nextWeek: 'Next Week',
           viewDay: 'Day', viewWeek: 'Week', viewMonth: 'Month', viewYear: 'Year',
           addTask: 'Add Task', editTask: 'Edit Task', all: 'All',
@@ -1310,16 +1387,15 @@
           remindersTitle: 'Reminders', remindersDesc: 'Gentle audio chime and in-app notification at scheduled time',
           remPh: 'Reminder title...', add: 'Add', dotGrid: 'Dot Grid', newNote: 'New Note', editNote: 'Edit Note',
           pickColor: 'Select Color', pinTop: 'Pin to top', noteDepartment: 'Section', noneOption: 'None',
-          profileSyncTitle: 'Profile & Sync', enterName: 'Enter your name...', save: 'Save', syncStatusLabel: 'Sync Status:',
+          profileSyncTitle: 'Profile & Cloud Sync', enterName: 'Enter your name...', save: 'Save', syncStatusLabel: 'Sync Status:',
           appearanceTitle: 'Card Style & Custom Colors', appearanceDesc: 'Customize card designs, corner shapes, and create your own custom colors',
           cardStyleLabel: 'Card Style', stylePastel: 'Vivid Pastel', styleStripe: 'Left Accent Stripe', styleWhite: 'Clean Academic',
-          cardShapeLabel: 'Card Corners', shapeSoft: 'Classic Soft', shapePill: 'Rounded Pill',
+          cardShapeLabel: 'Card Corners', shapeSharp: 'Sharp Minimal', shapeSoft: 'Classic Soft', shapePill: 'Rounded Pill',
           customColorsTitle: 'Create Custom Color', customColorPh: 'Color name (e.g., Royal Blue)...',
           categoriesTitle: 'Academic Sections & Colors', categoriesDesc: 'Selected first before creating any new task',
           newCatPh: 'New section name...', quickAddCat: '+ New Section',
-          deviceSyncTitle: 'Download App, Backup & Sync', deviceSyncDesc: 'Download a standalone copy or connect Firebase for live Laptop + Phone sync',
-          downloadAppBtn: 'Download App (TaskTrack.html)', exportBackup: 'Export JSON Backup', importBackup: 'Import Backup',
-          customFirebaseLabel: 'Personal Firebase Config (optional)', resetConfig: 'Reset', connectFirebaseBtn: 'Save & Connect Cloud',
+          deviceSyncTitle: 'Download App & Data Backup', deviceSyncDesc: 'Download a clean index.html ready for GitHub Pages or export/import a JSON backup',
+          downloadAppBtn: 'Download index.html', exportBackup: 'Export JSON Backup', importBackup: 'Import Backup',
           open: 'Open', mCalendar: 'Calendar', mGoals: 'Goals', mAdd: 'Task', mTimer: 'Timer', mNotes: 'Notes',
           step1Category: '1. Select Section First', taskTitle: 'Task Title', taskTitlePh: 'e.g., Review Data Analytics Chapter 3...',
           date: 'Date', startTime: 'Start', endTime: 'End', focusMin: 'Timer (m)',
@@ -1336,6 +1412,8 @@
           statToday: "Today's Tasks", statDone: 'Completed', statStudy: 'Focus Time', statDef: 'Deferred',
           pastLockedToast: 'Past dates are locked (read-only)', timerDoneToast: 'Focus session completed!',
           rolloverToast: 'Incomplete tasks rolled over to today',
+          errUnauthorizedDomain: 'Add natkfarah-gif.github.io to Firebase Authentication -> Authorized domains',
+          errPermissionDenied: 'Please publish your Firestore Security Rules in Firebase Console',
           weekdays: ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'],
           weekdaysShort: ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'],
           months: ['January','February','March','April','May','June','July','August','September','October','November','December']
@@ -1402,18 +1480,237 @@
           intervalId: null
         },
         // Cloud
-        cloudConnected: false,
-        fbApi: null,
+        cloudStatus: 'local', // 'local' | 'syncing' | 'synced' | 'auth'
+        authUser: null,
+        fbAuth: null,
+        fbDb: null,
+        unsubSnapshot: null,
+        lastSavedAt: 0,
+        syncTimerId: null,
         firedReminders: new Set(),
         rolloverDoneFor: ''
       };
 
-      function t(k) { return (I18N[state.lang] && I18N[state.lang][k]) || k; }
-      function esc(s) { return String(s || '').replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m])); }
+      // ==================== 3.5. CORE TRANSLATION & ESCAPE HELPERS ====================
+      function t(key) {
+        const dict = I18N[state.lang] || I18N.ar;
+        return dict[key] !== undefined ? dict[key] : (I18N.en[key] !== undefined ? I18N.en[key] : key);
+      }
+
+      function esc(str) {
+        return String(str == null ? '' : str)
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#39;');
+      }
+
       function catName(c) {
         if (!c) return '';
         if (c.customName) return c.customName;
-        return state.lang === 'ar' ? (c.nameAr || c.nameEn) : (c.nameEn || c.nameAr);
+        return state.lang === 'ar' ? (c.nameAr || c.nameEn || '') : (c.nameEn || c.nameAr || '');
+      }
+
+      // ==================== 5. FIREBASE v10.14.1 COMPAT REAL-TIME SYNC & GOOGLE AUTH ====================
+      function getWorkspacePayload() {
+        return {
+          lang: state.lang,
+          userName: state.userName,
+          cardStyle: state.cardStyle,
+          cardShape: state.cardShape,
+          customColors: state.customColors,
+          categories: state.categories,
+          tasks: state.tasks,
+          notes: state.notes,
+          reminders: state.reminders,
+          goals: state.goals,
+          clientId: CLIENT_ID,
+          updatedAt: Date.now()
+        };
+      }
+
+      function applyRemotePayload(d) {
+        if (!d || typeof d !== 'object') return;
+        if (d.lang === 'ar' || d.lang === 'en') state.lang = d.lang;
+        if (typeof d.userName === 'string') state.userName = d.userName;
+        if (d.cardStyle) state.cardStyle = d.cardStyle;
+        if (d.cardShape) state.cardShape = d.cardShape;
+        if (Array.isArray(d.customColors)) state.customColors = d.customColors;
+        if (Array.isArray(d.categories) && d.categories.length) state.categories = d.categories;
+        if (Array.isArray(d.tasks)) state.tasks = d.tasks;
+        if (Array.isArray(d.notes)) state.notes = d.notes;
+        if (Array.isArray(d.reminders)) state.reminders = d.reminders;
+        if (Array.isArray(d.goals)) state.goals = d.goals;
+        saveLocal();
+        applyLanguage();
+      }
+
+      function handleFirebaseError(err) {
+        const code = (err && err.code) ? String(err.code) : '';
+        if (code.includes('unauthorized-domain')) {
+          showToast(t('errUnauthorizedDomain'));
+        } else if (code.includes('permission-denied')) {
+          showToast(t('errPermissionDenied'));
+        } else if (code && !code.includes('popup-closed-by-user')) {
+          showToast((state.lang === 'ar' ? 'خطأ مزامنة: ' : 'Sync error: ') + code);
+        }
+      }
+
+      function initFirebaseSync() {
+        try {
+          if (typeof window.firebase === 'undefined' || !window.firebase.initializeApp) {
+            state.cloudStatus = 'local';
+            updateSyncBadges();
+            return;
+          }
+          if (!window.firebase.apps.length) {
+            window.firebase.initializeApp(FIREBASE_CONFIG);
+          }
+          state.fbAuth = window.firebase.auth();
+          state.fbDb = window.firebase.firestore();
+
+          state.fbAuth.getRedirectResult().catch(handleFirebaseError);
+
+          state.fbAuth.onAuthStateChanged((user) => {
+            if (state.unsubSnapshot) { state.unsubSnapshot(); state.unsubSnapshot = null; }
+            state.authUser = user || null;
+
+            if (!user) {
+              state.cloudStatus = 'auth';
+              updateSyncBadges();
+              return;
+            }
+
+            if (!state.userName.trim() && user.displayName) {
+              state.userName = user.displayName.split(' ')[0];
+              updateGreeting();
+              saveLocal();
+            }
+
+            state.cloudStatus = 'syncing';
+            updateSyncBadges();
+
+            const docRef = state.fbDb.collection('users').doc(user.uid).collection('app').doc('state');
+            state.unsubSnapshot = docRef.onSnapshot((snap) => {
+              if (snap.exists) {
+                const remote = snap.data();
+                if (remote && remote.clientId === CLIENT_ID && (remote.updatedAt || 0) <= state.lastSavedAt) {
+                  state.cloudStatus = 'synced';
+                  updateSyncBadges();
+                  return;
+                }
+                applyRemotePayload(remote);
+                state.cloudStatus = 'synced';
+                updateSyncBadges();
+              } else {
+                pushToFirestoreNow();
+              }
+            }, (err) => {
+              state.cloudStatus = 'local';
+              updateSyncBadges();
+              handleFirebaseError(err);
+            });
+          });
+        } catch (e) {
+          state.cloudStatus = 'local';
+          updateSyncBadges();
+        }
+      }
+
+      function pushToFirestoreNow() {
+        if (!state.authUser || !state.fbDb) return;
+        state.cloudStatus = 'syncing';
+        updateSyncBadges();
+        const payload = getWorkspacePayload();
+        state.lastSavedAt = payload.updatedAt;
+        const docRef = state.fbDb.collection('users').doc(state.authUser.uid).collection('app').doc('state');
+        docRef.set(payload, { merge: true }).then(() => {
+          state.cloudStatus = 'synced';
+          updateSyncBadges();
+        }).catch((err) => {
+          state.cloudStatus = 'local';
+          updateSyncBadges();
+          handleFirebaseError(err);
+        });
+      }
+
+      function syncToCloud() {
+        saveLocal();
+        if (!state.authUser || !state.fbDb) return;
+        if (state.syncTimerId) clearTimeout(state.syncTimerId);
+        state.cloudStatus = 'syncing';
+        updateSyncBadges();
+        state.syncTimerId = setTimeout(pushToFirestoreNow, 400);
+      }
+
+      window.signInWithGoogle = function () {
+        if (!state.fbAuth) {
+          showToast(state.lang === 'ar' ? 'خدمة Firebase غير متاحة حالياً (وضع محلي)' : 'Firebase unavailable (Local mode)');
+          return;
+        }
+        const provider = new window.firebase.auth.GoogleAuthProvider();
+        state.fbAuth.signInWithPopup(provider).catch((err) => {
+          const code = (err && err.code) ? String(err.code) : '';
+          if (code === 'auth/popup-blocked' || code === 'auth/operation-not-supported-in-this-environment' || code === 'auth/web-storage-unsupported') {
+            state.fbAuth.signInWithRedirect(provider).catch(handleFirebaseError);
+          } else {
+            handleFirebaseError(err);
+          }
+        });
+      };
+
+      window.signOutGoogle = function () {
+        if (!state.fbAuth) return;
+        state.fbAuth.signOut().then(() => {
+          showToast(state.lang === 'ar' ? 'تم تسجيل الخروج' : 'Signed out');
+        }).catch(handleFirebaseError);
+      };
+
+      window.syncNow = function () {
+        if (!state.authUser) { signInWithGoogle(); return; }
+        pushToFirestoreNow();
+        showToast(state.lang === 'ar' ? 'تمت المزامنة مع السحابة' : 'Synced with cloud');
+      };
+
+      window.handleMobileSyncClick = function () {
+        if (state.authUser) syncNow();
+        else switchTab('settings');
+      };
+
+      function updateSyncBadges() {
+        const isSynced = state.cloudStatus === 'synced';
+        const isSyncing = state.cloudStatus === 'syncing';
+        const dotCls = isSynced ? '' : (isSyncing ? 'syncing' : 'local');
+        const label = isSynced ? t('cloudSynced') : (isSyncing ? t('syncing') : (state.cloudStatus === 'auth' ? t('authNeeded') : t('localReady')));
+        const shortLabel = isSynced ? t('cloudSynced') : (isSyncing ? '...' : t('localShort'));
+
+        ['syncDot', 'mobileSyncDot', 'settingsSyncDot'].forEach(id => {
+          const el = document.getElementById(id);
+          if (el) el.className = 'sync-dot ' + dotCls;
+        });
+        const sShort = document.getElementById('syncStatusShort');
+        if (sShort) sShort.textContent = label;
+        const mLabel = document.getElementById('mobileSyncLabel');
+        if (mLabel) mLabel.textContent = shortLabel;
+        const setTxt = document.getElementById('settingsSyncText');
+        if (setTxt) setTxt.textContent = label;
+
+        const signedIn = !!state.authUser;
+        const email = signedIn ? (state.authUser.email || '') : '';
+
+        const sbEmail = document.getElementById('sidebarUserEmail');
+        if (sbEmail) { sbEmail.textContent = email; sbEmail.classList.toggle('hidden', !signedIn); }
+        document.getElementById('sidebarGoogleSignInBtn')?.classList.toggle('hidden', signedIn);
+        document.getElementById('sidebarGoogleSignOutBtn')?.classList.toggle('hidden', !signedIn);
+
+        const setEmail = document.getElementById('settingsAuthEmail');
+        if (setEmail) setEmail.textContent = signedIn ? email : '—';
+        const setHint = document.getElementById('settingsAuthHint');
+        if (setHint) setHint.textContent = signedIn ? t('authConnectedHint') : t('authNeededHint');
+        document.getElementById('settingsSignInBtn')?.classList.toggle('hidden', signedIn);
+        document.getElementById('settingsSyncNowBtn')?.classList.toggle('hidden', !signedIn);
+        document.getElementById('settingsSignOutBtn')?.classList.toggle('hidden', !signedIn);
       }
       function getCat(id) { return state.categories.find(c => c.id === id) || state.categories[0] || DEFAULT_CATEGORIES[0]; }
       function getAllColors() { return BUILTIN_COLORS.concat(state.customColors.map(c => c.id)); }
@@ -1542,90 +1839,6 @@
         el.textContent = msg;
         stack.appendChild(el);
         setTimeout(() => { el.style.opacity = '0'; setTimeout(() => el.remove(), 250); }, 3200);
-      }
-
-      // ==================== 5. NON-BLOCKING BACKGROUND FIREBASE SYNC ====================
-      async function initFirebaseBackground() {
-        try {
-          let cfg = null;
-          try {
-            const saved = window.localStorage.getItem(LS_FB_KEY);
-            if (saved) cfg = JSON.parse(saved);
-          } catch (e) {}
-          if (!cfg && typeof __firebase_config !== 'undefined' && __firebase_config) {
-            cfg = typeof __firebase_config === 'string' ? JSON.parse(__firebase_config) : __firebase_config;
-          }
-          if (!cfg || !cfg.apiKey) return;
-
-          const [fbApp, fbAuth, fbStore] = await Promise.all([
-            import('https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js'),
-            import('https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js'),
-            import('https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js')
-          ]);
-          const app = fbApp.initializeApp(cfg);
-          const auth = fbAuth.getAuth(app);
-          const db = fbStore.getFirestore(app);
-          const appId = typeof __app_id !== 'undefined' ? __app_id : 'tasktrack-academic';
-
-          if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
-            await fbAuth.signInWithCustomToken(auth, __initial_auth_token);
-          } else {
-            await fbAuth.signInAnonymously(auth);
-          }
-
-          fbAuth.onAuthStateChanged(auth, (user) => {
-            if (!user) return;
-            state.cloudConnected = true;
-            state.fbApi = { db, user, appId, doc: fbStore.doc, setDoc: fbStore.setDoc, deleteDoc: fbStore.deleteDoc, collection: fbStore.collection };
-            updateSyncBadges();
-            const docRef = fbStore.doc(db, 'artifacts', appId, 'users', user.uid, 'workspace', 'main');
-            fbStore.onSnapshot(docRef, (snap) => {
-              if (snap.exists()) {
-                const d = snap.data();
-                if (typeof d.userName === 'string') state.userName = d.userName;
-                if (Array.isArray(d.categories) && d.categories.length) state.categories = d.categories;
-                if (Array.isArray(d.tasks)) state.tasks = d.tasks;
-                if (Array.isArray(d.notes)) state.notes = d.notes;
-                if (Array.isArray(d.reminders)) state.reminders = d.reminders;
-                if (Array.isArray(d.goals)) state.goals = d.goals;
-                if (Array.isArray(d.customColors)) state.customColors = d.customColors;
-                if (d.cardStyle) state.cardStyle = d.cardStyle;
-                if (d.cardShape) state.cardShape = d.cardShape;
-                saveLocal();
-                renderAll();
-              } else {
-                syncToCloud();
-              }
-            }, () => {});
-          });
-        } catch (e) {
-          state.cloudConnected = false;
-          updateSyncBadges();
-        }
-      }
-
-      function syncToCloud() {
-        saveLocal();
-        if (!state.cloudConnected || !state.fbApi) return;
-        try {
-          const { db, user, appId, doc, setDoc } = state.fbApi;
-          const ref = doc(db, 'artifacts', appId, 'users', user.uid, 'workspace', 'main');
-          setDoc(ref, {
-            userName: state.userName, cardStyle: state.cardStyle, cardShape: state.cardShape,
-            customColors: state.customColors, categories: state.categories, tasks: state.tasks,
-            notes: state.notes, reminders: state.reminders, goals: state.goals, updatedAt: Date.now()
-          }, { merge: true }).catch(() => {});
-        } catch (e) {}
-      }
-
-      function updateSyncBadges() {
-        const dot = document.getElementById('syncDot');
-        const shortTxt = document.getElementById('syncStatusShort');
-        const setTxt = document.getElementById('settingsSyncText');
-        if (dot) dot.className = 'sync-dot ' + (state.cloudConnected ? '' : 'local');
-        const label = state.cloudConnected ? t('cloudSynced') : t('localReady');
-        if (shortTxt) shortTxt.textContent = label;
-        if (setTxt) setTxt.textContent = label;
       }
 
       // ==================== 6. AUTO-ROLLOVER & REMINDERS ====================
@@ -1775,6 +1988,15 @@
         defEl.classList.toggle('hidden', defCount === 0);
         document.getElementById('badgeNotesNav').textContent = state.notes.length;
         document.getElementById('badgeGoalsNav').textContent = state.goals.length;
+
+        const qeHost = document.getElementById('sidebarQuickEvents');
+        if (qeHost) {
+          const topEvents = todayTasks.slice(0, 3);
+          qeHost.innerHTML = topEvents.length ? topEvents.map(tk => {
+            const dot = colorDotAttrs(getCat(tk.categoryId).color);
+            return `<div class="quick-event-item"><span class="dot ${dot.cls}" style="${dot.style}"></span><span class="quick-event-title" style="${tk.completed ? 'text-decoration:line-through;opacity:0.5' : ''}">${esc(tk.title)}</span><span class="tabular" style="font-size:10px;color:#7C7B8A">${tk.startTime || ''}</span></div>`;
+          }).join('') : `<div style="font-size:11px;color:#7C7B8A;padding:4px 6px">${t('noTasksDay')}</div>`;
+        }
       }
 
       window.shiftMiniCal = function (dir) { state.miniCalDate = addMonths(state.miniCalDate, dir); renderMiniCalendar(); };
@@ -2493,12 +2715,14 @@
 
         document.getElementById('notesGrid').innerHTML = list.length ? list.map(n => {
           const col = colorCardAttrs(n.color || 'lavender');
+          const pinSvg = `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="17" x2="12" y2="22"/><path d="M5 17h14v-1.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V6h1a2 2 0 0 0 0-4H8a2 2 0 0 0 0 4h1v4.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24Z"/></svg>`;
+          const editSvg = `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 1 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>`;
           return `
             <div class="note-card task-card ${col.cls}" style="${col.style};display:flex;flex-direction:column;justify-content:space-between;gap:10px">
               <div class="stack-sm">
                 <div class="row-between">
                   <div class="task-title clickable" onclick="openNoteModal('${n.id}')">${esc(n.title)}</div>
-                  <button onclick="openNoteModal('${n.id}')" style="font-size:12px;opacity:0.7">${n.pinned ? '📌' : '✎'}</button>
+                  <button onclick="openNoteModal('${n.id}')" style="opacity:0.7;display:inline-flex">${n.pinned ? pinSvg : editSvg}</button>
                 </div>
                 ${n.content ? `<div style="font-size:12.5px;line-height:1.5;white-space:pre-line;opacity:0.9">${esc(n.content)}</div>` : ''}
                 ${(n.checklist && n.checklist.length) ? `<div class="stack-sm" style="gap:4px">${n.checklist.map(ch => `
@@ -2657,9 +2881,9 @@
         const blob = new Blob([html], { type: 'text/html;charset=utf-8' });
         const url = URL.createObjectURL(blob);
         const a = document.createElement('a');
-        a.href = url; a.download = 'TaskTrack.html'; a.click();
+        a.href = url; a.download = 'index.html'; a.click();
         URL.revokeObjectURL(url);
-        showToast(state.lang === 'ar' ? 'تم تحميل TaskTrack.html' : 'TaskTrack.html downloaded');
+        showToast(state.lang === 'ar' ? 'تم تحميل index.html جاهز للرفع' : 'index.html downloaded');
       };
       window.exportDataBackup = function () {
         const blob = new Blob([JSON.stringify({
@@ -2692,20 +2916,6 @@
         };
         r.readAsText(f);
       };
-      window.saveCustomFirebaseConfig = function () {
-        try {
-          const raw = document.getElementById('customFirebaseInput').value.trim();
-          const parsed = JSON.parse(raw);
-          if (!parsed.apiKey || !parsed.projectId) throw new Error();
-          window.localStorage.setItem(LS_FB_KEY, JSON.stringify(parsed));
-          showToast(state.lang === 'ar' ? 'تم حفظ إعدادات Firebase — أعد التحميل للاتصال' : 'Firebase config saved — reload to connect');
-        } catch (e) { showToast(state.lang === 'ar' ? 'تأكد من صيغة JSON الصحيحة' : 'Invalid Firebase JSON'); }
-      };
-      window.clearCustomFirebaseConfig = function () {
-        try { window.localStorage.removeItem(LS_FB_KEY); } catch (e) {}
-        document.getElementById('customFirebaseInput').value = '';
-        showToast(state.lang === 'ar' ? 'تم مسح الإعدادات' : 'Config cleared');
-      };
 
       // ==================== 19. INSTANT BOOTSTRAP ====================
       function renderAll() {
@@ -2717,15 +2927,20 @@
         updateTimerUI();
       }
 
-      document.addEventListener('DOMContentLoaded', () => {
+      function bootstrapApp() {
         if (!loadLocal()) seedStarterData();
         runAutoRollover();
         applyLanguage();
         switchTab('calendar');
         setInterval(() => { checkReminders(); runAutoRollover(); }, 60000);
-        // Non-blocking background cloud sync
-        setTimeout(initFirebaseBackground, 300);
-      });
+        initFirebaseSync();
+      }
+
+      if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', bootstrapApp);
+      } else {
+        bootstrapApp();
+      }
     })();
   </script>
 </body>
